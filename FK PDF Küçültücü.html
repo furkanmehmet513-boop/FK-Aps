@@ -1,0 +1,1077 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>FK PDF Küçült</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" />
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf-lib/1.17.1/pdf-lib.min.js"></script>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg: #0e1310;
+      --card: #18201b;
+      --card2: #1e2a22;
+      --accent: #1DB954;
+      --accent-dark: #17a349;
+      --accent-glow: rgba(29,185,84,0.18);
+      --white: #ffffff;
+      --secondary: #a0a0a0;
+      --danger: #e74c3c;
+      --danger-bg: rgba(231,76,60,0.12);
+      --border: rgba(255,255,255,0.07);
+      --border-accent: rgba(29,185,84,0.35);
+      --radius: 16px;
+      --radius-sm: 10px;
+      --shadow: 0 8px 32px rgba(0,0,0,0.45);
+    }
+
+    html, body {
+      min-height: 100vh;
+      background: var(--bg);
+      color: var(--white);
+      font-family: 'Inter', sans-serif;
+      font-size: 15px;
+      line-height: 1.6;
+    }
+
+    body {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 40px 16px 80px;
+      background-image:
+        radial-gradient(ellipse 70% 40% at 50% -10%, rgba(29,185,84,0.10) 0%, transparent 70%),
+        radial-gradient(ellipse 40% 30% at 80% 90%, rgba(29,185,84,0.05) 0%, transparent 60%);
+    }
+
+    /* ── HEADER ── */
+    header {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 36px;
+      text-align: center;
+    }
+
+    .logo-badge {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .logo-icon {
+      width: 52px;
+      height: 52px;
+      background: linear-gradient(135deg, var(--accent), #15a047);
+      border-radius: 14px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 24px;
+      color: #fff;
+      box-shadow: 0 4px 20px rgba(29,185,84,0.4);
+    }
+
+    header h1 {
+      font-size: 2rem;
+      font-weight: 800;
+      letter-spacing: -0.5px;
+      background: linear-gradient(90deg, #fff 60%, var(--accent));
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+    }
+
+    header p {
+      font-size: 0.88rem;
+      color: var(--secondary);
+      font-weight: 400;
+    }
+
+    /* ── MAIN CARD ── */
+    .card {
+      width: 100%;
+      max-width: 640px;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 32px;
+      box-shadow: var(--shadow);
+    }
+
+    /* ── DROP ZONE ── */
+    .drop-zone {
+      border: 2px dashed rgba(29,185,84,0.3);
+      border-radius: var(--radius-sm);
+      padding: 52px 24px;
+      text-align: center;
+      cursor: pointer;
+      transition: all 0.25s ease;
+      background: rgba(29,185,84,0.03);
+      position: relative;
+      overflow: hidden;
+    }
+
+    .drop-zone::before {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background: radial-gradient(ellipse 60% 50% at 50% 50%, rgba(29,185,84,0.07) 0%, transparent 70%);
+      pointer-events: none;
+      opacity: 0;
+      transition: opacity 0.3s;
+    }
+
+    .drop-zone.dragover {
+      border-color: var(--accent);
+      background: rgba(29,185,84,0.08);
+      transform: scale(1.01);
+    }
+
+    .drop-zone.dragover::before { opacity: 1; }
+
+    .drop-icon {
+      width: 64px;
+      height: 64px;
+      background: var(--accent-glow);
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin: 0 auto 18px;
+      font-size: 26px;
+      color: var(--accent);
+      transition: transform 0.25s;
+    }
+
+    .drop-zone:hover .drop-icon { transform: translateY(-4px); }
+
+    .drop-zone h3 {
+      font-size: 1rem;
+      font-weight: 600;
+      color: var(--white);
+      margin-bottom: 6px;
+    }
+
+    .drop-zone p {
+      font-size: 0.82rem;
+      color: var(--secondary);
+    }
+
+    .drop-zone .browse-link {
+      color: var(--accent);
+      font-weight: 600;
+      cursor: pointer;
+      text-decoration: underline;
+      text-decoration-color: transparent;
+      transition: text-decoration-color 0.2s;
+    }
+
+    .drop-zone:hover .browse-link { text-decoration-color: var(--accent); }
+
+    #fileInput { display: none; }
+
+    /* ── FILE INFO ── */
+    .file-info {
+      display: none;
+      margin-top: 20px;
+      background: var(--card2);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 16px 20px;
+      gap: 14px;
+      align-items: flex-start;
+    }
+
+    .file-info.visible { display: flex; }
+
+    .fi-icon {
+      flex-shrink: 0;
+      width: 44px;
+      height: 44px;
+      background: rgba(29,185,84,0.12);
+      border-radius: 10px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 20px;
+      color: var(--accent);
+    }
+
+    .fi-details { flex: 1; min-width: 0; }
+
+    .fi-name {
+      font-size: 0.9rem;
+      font-weight: 600;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      color: var(--white);
+      margin-bottom: 6px;
+    }
+
+    .fi-meta {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+    }
+
+    .fi-badge {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      font-size: 0.75rem;
+      color: var(--secondary);
+      background: rgba(255,255,255,0.05);
+      padding: 3px 10px;
+      border-radius: 20px;
+    }
+
+    .fi-badge i { font-size: 0.7rem; color: var(--accent); }
+
+    .fi-remove {
+      flex-shrink: 0;
+      background: none;
+      border: none;
+      color: var(--secondary);
+      cursor: pointer;
+      font-size: 16px;
+      padding: 4px;
+      border-radius: 6px;
+      transition: color 0.2s, background 0.2s;
+    }
+
+    .fi-remove:hover { color: var(--danger); background: var(--danger-bg); }
+
+    /* ── SETTINGS ── */
+    .settings-section {
+      display: none;
+      margin-top: 24px;
+    }
+
+    .settings-section.visible { display: block; }
+
+    .section-label {
+      font-size: 0.78rem;
+      font-weight: 600;
+      color: var(--secondary);
+      text-transform: uppercase;
+      letter-spacing: 1px;
+      margin-bottom: 14px;
+    }
+
+    .slider-row {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      background: var(--card2);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 16px 20px;
+    }
+
+    .slider-icon {
+      width: 36px;
+      height: 36px;
+      background: var(--accent-glow);
+      border-radius: 8px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 15px;
+      color: var(--accent);
+      flex-shrink: 0;
+    }
+
+    .slider-wrap { flex: 1; }
+
+    .slider-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 8px;
+    }
+
+    .slider-title {
+      font-size: 0.85rem;
+      font-weight: 500;
+      color: var(--white);
+    }
+
+    .quality-val {
+      font-size: 1rem;
+      font-weight: 700;
+      color: var(--accent);
+      min-width: 42px;
+      text-align: right;
+    }
+
+    input[type="range"] {
+      -webkit-appearance: none;
+      width: 100%;
+      height: 5px;
+      border-radius: 3px;
+      background: rgba(255,255,255,0.1);
+      outline: none;
+      cursor: pointer;
+    }
+
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      width: 18px;
+      height: 18px;
+      border-radius: 50%;
+      background: var(--accent);
+      box-shadow: 0 0 0 3px rgba(29,185,84,0.25);
+      cursor: pointer;
+      transition: box-shadow 0.2s, transform 0.15s;
+    }
+
+    input[type="range"]::-webkit-slider-thumb:hover {
+      box-shadow: 0 0 0 5px rgba(29,185,84,0.35);
+      transform: scale(1.12);
+    }
+
+    input[type="range"]::-moz-range-thumb {
+      width: 18px;
+      height: 18px;
+      border-radius: 50%;
+      background: var(--accent);
+      border: none;
+      cursor: pointer;
+    }
+
+    .quality-hint {
+      font-size: 0.72rem;
+      color: var(--secondary);
+      margin-top: 6px;
+    }
+
+    /* ── COMPRESS BUTTON ── */
+    .btn-compress {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      width: 100%;
+      margin-top: 24px;
+      padding: 15px 24px;
+      background: linear-gradient(135deg, var(--accent), #17a349);
+      color: #fff;
+      font-size: 0.95rem;
+      font-weight: 700;
+      border: none;
+      border-radius: var(--radius-sm);
+      cursor: pointer;
+      letter-spacing: 0.3px;
+      box-shadow: 0 4px 20px rgba(29,185,84,0.3);
+      transition: all 0.2s ease;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .btn-compress::after {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(135deg, rgba(255,255,255,0.08), transparent);
+      pointer-events: none;
+    }
+
+    .btn-compress:hover:not(:disabled) {
+      transform: translateY(-2px);
+      box-shadow: 0 8px 28px rgba(29,185,84,0.42);
+    }
+
+    .btn-compress:active:not(:disabled) { transform: translateY(0); }
+
+    .btn-compress:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+      transform: none;
+      box-shadow: none;
+    }
+
+    /* ── PROGRESS ── */
+    .progress-area {
+      display: none;
+      margin-top: 20px;
+      background: var(--card2);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 20px;
+    }
+
+    .progress-area.visible { display: block; }
+
+    .progress-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 12px;
+    }
+
+    .progress-label {
+      font-size: 0.82rem;
+      font-weight: 500;
+      color: var(--secondary);
+    }
+
+    .progress-pct {
+      font-size: 0.82rem;
+      font-weight: 700;
+      color: var(--accent);
+    }
+
+    .progress-bar-bg {
+      width: 100%;
+      height: 6px;
+      background: rgba(255,255,255,0.08);
+      border-radius: 3px;
+      overflow: hidden;
+    }
+
+    .progress-bar-fill {
+      height: 100%;
+      background: linear-gradient(90deg, var(--accent), #5ef59a);
+      border-radius: 3px;
+      width: 0%;
+      transition: width 0.3s ease;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .progress-bar-fill::after {
+      content: '';
+      position: absolute;
+      top: 0; left: -100%;
+      width: 60%;
+      height: 100%;
+      background: linear-gradient(90deg, transparent, rgba(255,255,255,0.3), transparent);
+      animation: shimmer 1.2s infinite;
+    }
+
+    @keyframes shimmer {
+      to { left: 200%; }
+    }
+
+    .progress-sub {
+      font-size: 0.76rem;
+      color: var(--secondary);
+      margin-top: 10px;
+      display: flex;
+      align-items: center;
+      gap: 7px;
+    }
+
+    .progress-sub i { color: var(--accent); animation: spin 1s linear infinite; font-size: 0.72rem; }
+
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    /* ── RESULT ── */
+    .result-box {
+      display: none;
+      margin-top: 20px;
+      border: 1px solid var(--border-accent);
+      border-radius: var(--radius-sm);
+      padding: 22px;
+      background: rgba(29,185,84,0.05);
+    }
+
+    .result-box.visible { display: block; }
+
+    .result-title {
+      font-size: 0.78rem;
+      font-weight: 700;
+      color: var(--accent);
+      text-transform: uppercase;
+      letter-spacing: 1px;
+      margin-bottom: 16px;
+      display: flex;
+      align-items: center;
+      gap: 7px;
+    }
+
+    .result-stats {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 12px;
+      margin-bottom: 18px;
+    }
+
+    .stat-card {
+      background: var(--card2);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 14px 12px;
+      text-align: center;
+    }
+
+    .stat-val {
+      font-size: 1.05rem;
+      font-weight: 700;
+      color: var(--white);
+      margin-bottom: 4px;
+    }
+
+    .stat-val.green { color: var(--accent); }
+
+    .stat-lbl {
+      font-size: 0.7rem;
+      color: var(--secondary);
+      font-weight: 500;
+    }
+
+    .btn-download {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 9px;
+      width: 100%;
+      padding: 13px 20px;
+      background: var(--accent);
+      color: #fff;
+      font-size: 0.9rem;
+      font-weight: 700;
+      border: none;
+      border-radius: var(--radius-sm);
+      cursor: pointer;
+      transition: all 0.2s;
+      box-shadow: 0 4px 16px rgba(29,185,84,0.25);
+    }
+
+    .btn-download:hover {
+      background: var(--accent-dark);
+      transform: translateY(-1px);
+      box-shadow: 0 6px 22px rgba(29,185,84,0.38);
+    }
+
+    .btn-download:active { transform: translateY(0); }
+
+    /* ── TOAST ── */
+    .toast-container {
+      position: fixed;
+      bottom: 28px;
+      right: 28px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      z-index: 9999;
+    }
+
+    .toast {
+      display: flex;
+      align-items: center;
+      gap: 11px;
+      padding: 14px 18px;
+      border-radius: 12px;
+      font-size: 0.84rem;
+      font-weight: 500;
+      max-width: 340px;
+      box-shadow: 0 8px 28px rgba(0,0,0,0.45);
+      animation: slideIn 0.3s cubic-bezier(0.34,1.56,0.64,1) forwards;
+      backdrop-filter: blur(8px);
+    }
+
+    .toast.success {
+      background: rgba(29,185,84,0.15);
+      border: 1px solid rgba(29,185,84,0.35);
+      color: #6afa9f;
+    }
+
+    .toast.error {
+      background: rgba(231,76,60,0.15);
+      border: 1px solid rgba(231,76,60,0.35);
+      color: #f08080;
+    }
+
+    .toast .t-icon { font-size: 15px; flex-shrink: 0; }
+    .toast .t-msg { flex: 1; color: var(--white); }
+
+    @keyframes slideIn {
+      from { transform: translateX(120%); opacity: 0; }
+      to   { transform: translateX(0);    opacity: 1; }
+    }
+
+    @keyframes fadeOut {
+      to { transform: translateX(120%); opacity: 0; }
+    }
+
+    .toast.hide { animation: fadeOut 0.3s ease forwards; }
+
+    /* ── INFO BANNER ── */
+    .info-banner {
+      display: none;
+      margin-top: 16px;
+      background: rgba(29,185,84,0.07);
+      border: 1px solid rgba(29,185,84,0.2);
+      border-radius: 10px;
+      padding: 12px 16px;
+      font-size: 0.78rem;
+      color: var(--secondary);
+      line-height: 1.5;
+    }
+
+    .info-banner.visible { display: flex; gap: 10px; align-items: flex-start; }
+    .info-banner i { color: var(--accent); margin-top: 1px; flex-shrink: 0; }
+
+    /* ── FOOTER ── */
+    footer {
+      margin-top: 32px;
+      font-size: 0.75rem;
+      color: rgba(160,160,160,0.5);
+      text-align: center;
+    }
+
+    /* ── RESPONSIVE ── */
+    @media (max-width: 480px) {
+      .card { padding: 20px 16px; }
+      header h1 { font-size: 1.5rem; }
+      .result-stats { grid-template-columns: 1fr 1fr; }
+      .result-stats .stat-card:last-child { grid-column: span 2; }
+      .toast-container { right: 12px; bottom: 16px; }
+    }
+  </style>
+</head>
+<body>
+
+  <header>
+    <div class="logo-badge">
+      <div class="logo-icon"><i class="fa-solid fa-file-zipper"></i></div>
+      <h1>FK PDF Küçült</h1>
+    </div>
+    <p>PDF içindeki görselleri sıkıştırarak dosya boyutunu küçültün</p>
+  </header>
+
+  <div class="card">
+
+    <!-- Drop Zone -->
+    <div class="drop-zone" id="dropZone">
+      <div class="drop-icon"><i class="fa-solid fa-cloud-arrow-up"></i></div>
+      <h3>PDF dosyanızı buraya sürükleyin</h3>
+      <p>veya <span class="browse-link" id="browseLink">bilgisayardan seçin</span></p>
+      <p style="margin-top:10px; font-size:0.75rem; color:#666;">Yalnızca PDF dosyaları desteklenir</p>
+      <input type="file" id="fileInput" accept=".pdf,application/pdf" />
+    </div>
+
+    <!-- File Info -->
+    <div class="file-info" id="fileInfo">
+      <div class="fi-icon"><i class="fa-solid fa-file-pdf"></i></div>
+      <div class="fi-details">
+        <div class="fi-name" id="fiName">—</div>
+        <div class="fi-meta">
+          <span class="fi-badge" id="fiSize"><i class="fa-solid fa-weight-hanging"></i> —</span>
+          <span class="fi-badge" id="fiPages"><i class="fa-solid fa-book-open"></i> — sayfa</span>
+          <span class="fi-badge" id="fiImages"><i class="fa-solid fa-image"></i> — görsel</span>
+        </div>
+      </div>
+      <button class="fi-remove" id="removeFile" title="Dosyayı kaldır"><i class="fa-solid fa-xmark"></i></button>
+    </div>
+
+    <!-- Info Banner (no images) -->
+    <div class="info-banner" id="infoBanner">
+      <i class="fa-solid fa-circle-info"></i>
+      <span id="infoBannerText"></span>
+    </div>
+
+    <!-- Settings -->
+    <div class="settings-section" id="settingsSection">
+      <div class="section-label">Sıkıştırma Ayarları</div>
+      <div class="slider-row">
+        <div class="slider-icon"><i class="fa-solid fa-sliders"></i></div>
+        <div class="slider-wrap">
+          <div class="slider-top">
+            <span class="slider-title">Görsel Kalitesi</span>
+            <span class="quality-val" id="qualityVal">70%</span>
+          </div>
+          <input type="range" id="qualitySlider" min="10" max="100" value="70" />
+          <div class="quality-hint">
+            Düşük değer = küçük dosya / daha az kalite &nbsp;·&nbsp; Yüksek değer = büyük dosya / daha iyi kalite
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Compress Button -->
+    <button class="btn-compress" id="btnCompress" disabled>
+      <i class="fa-solid fa-compress"></i> Küçült
+    </button>
+
+    <!-- Progress -->
+    <div class="progress-area" id="progressArea">
+      <div class="progress-top">
+        <span class="progress-label" id="progressLabel">Hazırlanıyor...</span>
+        <span class="progress-pct" id="progressPct">0%</span>
+      </div>
+      <div class="progress-bar-bg">
+        <div class="progress-bar-fill" id="progressFill"></div>
+      </div>
+      <div class="progress-sub">
+        <i class="fa-solid fa-circle-notch"></i>
+        <span id="progressSub">PDF yükleniyor...</span>
+      </div>
+    </div>
+
+    <!-- Result -->
+    <div class="result-box" id="resultBox">
+      <div class="result-title"><i class="fa-solid fa-circle-check"></i> Sıkıştırma Tamamlandı</div>
+      <div class="result-stats">
+        <div class="stat-card">
+          <div class="stat-val" id="rOrigSize">—</div>
+          <div class="stat-lbl">Özgün Boyut</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-val green" id="rNewSize">—</div>
+          <div class="stat-lbl">Yeni Boyut</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-val green" id="rReduction">—</div>
+          <div class="stat-lbl">Küçültme Oranı</div>
+        </div>
+      </div>
+      <button class="btn-download" id="btnDownload">
+        <i class="fa-solid fa-download"></i> İndir
+      </button>
+    </div>
+
+  </div>
+
+  <footer>FK PDF Küçült &nbsp;·&nbsp; Tüm işlemler tarayıcınızda gerçekleşir, sunucuya dosya gönderilmez.</footer>
+
+  <div class="toast-container" id="toastContainer"></div>
+
+  <script>
+    /* ─────────────────────────────────────────────
+       PDF.js worker
+    ───────────────────────────────────────────── */
+    pdfjsLib.GlobalWorkerOptions.workerSrc =
+      'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+
+    /* ─────────────────────────────────────────────
+       State
+    ───────────────────────────────────────────── */
+    let selectedFile   = null;
+    let compressedBlob = null;
+    let pageCount      = 0;
+    let imageCount     = 0;
+
+    /* ─────────────────────────────────────────────
+       DOM refs
+    ───────────────────────────────────────────── */
+    const dropZone       = document.getElementById('dropZone');
+    const fileInput      = document.getElementById('fileInput');
+    const browseLink     = document.getElementById('browseLink');
+    const fileInfo       = document.getElementById('fileInfo');
+    const fiName         = document.getElementById('fiName');
+    const fiSize         = document.getElementById('fiSize');
+    const fiPages        = document.getElementById('fiPages');
+    const fiImages       = document.getElementById('fiImages');
+    const removeFile     = document.getElementById('removeFile');
+    const settingsSection= document.getElementById('settingsSection');
+    const qualitySlider  = document.getElementById('qualitySlider');
+    const qualityVal     = document.getElementById('qualityVal');
+    const btnCompress    = document.getElementById('btnCompress');
+    const progressArea   = document.getElementById('progressArea');
+    const progressLabel  = document.getElementById('progressLabel');
+    const progressPct    = document.getElementById('progressPct');
+    const progressFill   = document.getElementById('progressFill');
+    const progressSub    = document.getElementById('progressSub');
+    const resultBox      = document.getElementById('resultBox');
+    const rOrigSize      = document.getElementById('rOrigSize');
+    const rNewSize       = document.getElementById('rNewSize');
+    const rReduction     = document.getElementById('rReduction');
+    const btnDownload    = document.getElementById('btnDownload');
+    const infoBanner     = document.getElementById('infoBanner');
+    const infoBannerText = document.getElementById('infoBannerText');
+
+    /* ─────────────────────────────────────────────
+       Helpers
+    ───────────────────────────────────────────── */
+    function formatSize(bytes) {
+      if (bytes < 1024)       return bytes + ' B';
+      if (bytes < 1048576)    return (bytes / 1024).toFixed(1) + ' KB';
+      return (bytes / 1048576).toFixed(2) + ' MB';
+    }
+
+    function showToast(msg, type = 'success') {
+      const tc = document.getElementById('toastContainer');
+      const t  = document.createElement('div');
+      t.className = `toast ${type}`;
+      t.innerHTML = `<i class="t-icon fa-solid ${type === 'success' ? 'fa-circle-check' : 'fa-circle-exclamation'}"></i>
+                     <span class="t-msg">${msg}</span>`;
+      tc.appendChild(t);
+      setTimeout(() => { t.classList.add('hide'); setTimeout(() => t.remove(), 350); }, 4000);
+    }
+
+    function setProgress(pct, label, sub) {
+      progressFill.style.width  = pct + '%';
+      progressPct.textContent   = Math.round(pct) + '%';
+      if (label) progressLabel.textContent = label;
+      if (sub)   progressSub.textContent   = sub;
+    }
+
+    function resetUI() {
+      selectedFile   = null;
+      compressedBlob = null;
+      pageCount      = 0;
+      imageCount     = 0;
+      fileInfo.classList.remove('visible');
+      settingsSection.classList.remove('visible');
+      resultBox.classList.remove('visible');
+      progressArea.classList.remove('visible');
+      infoBanner.classList.remove('visible');
+      btnCompress.disabled = true;
+      dropZone.style.display = '';
+    }
+
+    /* ─────────────────────────────────────────────
+       File selection
+    ───────────────────────────────────────────── */
+    browseLink.addEventListener('click', () => fileInput.click());
+    dropZone.addEventListener('click', (e) => { if (e.target !== browseLink) fileInput.click(); });
+
+    fileInput.addEventListener('change', () => {
+      if (fileInput.files[0]) handleFile(fileInput.files[0]);
+    });
+
+    dropZone.addEventListener('dragover', e => {
+      e.preventDefault();
+      dropZone.classList.add('dragover');
+    });
+
+    dropZone.addEventListener('dragleave', () => dropZone.classList.remove('dragover'));
+
+    dropZone.addEventListener('drop', e => {
+      e.preventDefault();
+      dropZone.classList.remove('dragover');
+      const f = e.dataTransfer.files[0];
+      if (f && f.type === 'application/pdf') {
+        handleFile(f);
+      } else {
+        showToast('Lütfen yalnızca PDF dosyası yükleyin.', 'error');
+      }
+    });
+
+    removeFile.addEventListener('click', resetUI);
+
+    qualitySlider.addEventListener('input', () => {
+      qualityVal.textContent = qualitySlider.value + '%';
+    });
+
+    /* ─────────────────────────────────────────────
+       Handle file → scan pages & images
+    ───────────────────────────────────────────── */
+    async function handleFile(file) {
+      selectedFile = file;
+      resultBox.classList.remove('visible');
+      progressArea.classList.remove('visible');
+      infoBanner.classList.remove('visible');
+      compressedBlob = null;
+
+      fiName.textContent = file.name;
+      fiSize.innerHTML   = `<i class="fa-solid fa-weight-hanging"></i> ${formatSize(file.size)}`;
+      fiPages.innerHTML  = `<i class="fa-solid fa-book-open"></i> Hesaplanıyor...`;
+      fiImages.innerHTML = `<i class="fa-solid fa-image"></i> Taranıyor...`;
+      fileInfo.classList.add('visible');
+      dropZone.style.display = 'none';
+      settingsSection.classList.add('visible');
+      btnCompress.disabled = true;
+
+      try {
+        const ab  = await file.arrayBuffer();
+        const pdf = await pdfjsLib.getDocument({ data: ab }).promise;
+        pageCount = pdf.numPages;
+        fiPages.innerHTML = `<i class="fa-solid fa-book-open"></i> ${pageCount} sayfa`;
+
+        // Count images across all pages
+        let imgCount = 0;
+        for (let p = 1; p <= pageCount; p++) {
+          const page = await pdf.getPage(p);
+          const ops  = await page.getOperatorList();
+          for (let i = 0; i < ops.fnArray.length; i++) {
+            if (ops.fnArray[i] === pdfjsLib.OPS.paintImageXObject ||
+                ops.fnArray[i] === pdfjsLib.OPS.paintInlineImageXObject ||
+                ops.fnArray[i] === pdfjsLib.OPS.paintImageXObjectRepeat) {
+              imgCount++;
+            }
+          }
+        }
+
+        imageCount = imgCount;
+        fiImages.innerHTML = `<i class="fa-solid fa-image"></i> ${imageCount} görsel`;
+
+        if (imageCount === 0) {
+          infoBannerText.textContent =
+            'Bu PDF içinde sıkıştırılabilir gömülü görsel bulunamadı. ' +
+            'Yine de işlem yapılabilir ancak boyut değişmeyebilir.';
+          infoBanner.classList.add('visible');
+        }
+
+        btnCompress.disabled = false;
+        showToast(`Dosya yüklendi: ${pageCount} sayfa, ${imageCount} görsel bulundu.`);
+      } catch (err) {
+        console.error(err);
+        showToast('PDF yüklenirken hata oluştu: ' + err.message, 'error');
+        resetUI();
+      }
+    }
+
+    /* ─────────────────────────────────────────────
+       MAIN COMPRESSION
+    ───────────────────────────────────────────── */
+    btnCompress.addEventListener('click', compressPDF);
+
+    async function compressPDF() {
+      if (!selectedFile) return;
+
+      btnCompress.disabled = true;
+      resultBox.classList.remove('visible');
+      progressArea.classList.add('visible');
+      setProgress(0, 'PDF yükleniyor...', 'Dosya okunuyor');
+
+      const quality = parseInt(qualitySlider.value) / 100;
+
+      try {
+        /* ── Step 1: Read file ── */
+        const origBytes = await selectedFile.arrayBuffer();
+        setProgress(5, 'PDF ayrıştırılıyor...', 'PDF.js ile sayfa analizi yapılıyor');
+
+        /* ── Step 2: Load with PDF.js for rendering ── */
+        const pdfJsDoc = await pdfjsLib.getDocument({ data: origBytes.slice(0) }).promise;
+        const totalPages = pdfJsDoc.numPages;
+
+        /* ── Step 3: Load with PDF-lib for editing ── */
+        setProgress(10, 'PDF-lib ile düzenleme hazırlığı...', 'Yapı analizi yapılıyor');
+        const pdfLibDoc = await PDFLib.PDFDocument.load(origBytes, {
+          ignoreEncryption: true,
+          updateMetadata: false,
+        });
+
+        const pages = pdfLibDoc.getPages();
+        const canvas = document.createElement('canvas');
+        const ctx    = canvas.getContext('2d');
+
+        let processedImages = 0;
+        let totalImages     = 0;
+
+        /* Count total paintable images */
+        for (let pi = 1; pi <= totalPages; pi++) {
+          const pg  = await pdfJsDoc.getPage(pi);
+          const ops = await pg.getOperatorList();
+          for (let i = 0; i < ops.fnArray.length; i++) {
+            if (ops.fnArray[i] === pdfjsLib.OPS.paintImageXObject ||
+                ops.fnArray[i] === pdfjsLib.OPS.paintInlineImageXObject ||
+                ops.fnArray[i] === pdfjsLib.OPS.paintImageXObjectRepeat) {
+              totalImages++;
+            }
+          }
+        }
+
+        if (totalImages === 0) totalImages = 1; // avoid division by zero
+
+        /* ── Step 4: Per-page image extraction & replacement ── */
+        const scale = 2.0; // render scale for quality
+
+        // We'll re-render each page and embed it as a compressed JPEG
+        // This is the most reliable approach for significant compression
+        const newPdfDoc = await PDFLib.PDFDocument.create();
+
+        for (let pi = 1; pi <= totalPages; pi++) {
+          const pjsPage = await pdfJsDoc.getPage(pi);
+          const viewport = pjsPage.getViewport({ scale });
+
+          canvas.width  = viewport.width;
+          canvas.height = viewport.height;
+
+          // Fill white background (needed for JPEG which has no alpha)
+          ctx.fillStyle = '#ffffff';
+          ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+          await pjsPage.render({ canvasContext: ctx, viewport }).promise;
+
+          // Export canvas as JPEG with chosen quality
+          const jpegDataUrl = canvas.toDataURL('image/jpeg', quality);
+          const base64Data  = jpegDataUrl.split(',')[1];
+          const imgBytes    = Uint8Array.from(atob(base64Data), c => c.charCodeAt(0));
+
+          const embeddedImg = await newPdfDoc.embedJpg(imgBytes);
+
+          // Get original page dimensions (in PDF points)
+          const origPage  = pages[pi - 1];
+          const { width, height } = origPage.getSize();
+
+          const newPage = newPdfDoc.addPage([width, height]);
+          newPage.drawImage(embeddedImg, { x: 0, y: 0, width, height });
+
+          processedImages += (pi === totalPages ? totalImages - processedImages : Math.round(totalImages / totalPages));
+          const pct = 10 + ((pi / totalPages) * 85);
+          setProgress(
+            pct,
+            `${pi}/${totalPages} sayfa işleniyor...`,
+            `${pi} / ${totalPages} sayfa sıkıştırıldı`
+          );
+        }
+
+        setProgress(97, 'PDF kaydediliyor...', 'Son dokunuşlar yapılıyor');
+
+        /* ── Step 5: Save ── */
+        const newBytes = await newPdfDoc.save({ useObjectStreams: true });
+        compressedBlob = new Blob([newBytes], { type: 'application/pdf' });
+
+        setProgress(100, 'Tamamlandı!', 'Sıkıştırma başarılı');
+
+        /* ── Step 6: Show results ── */
+        const origSize   = selectedFile.size;
+        const newSize    = compressedBlob.size;
+        const reduction  = ((origSize - newSize) / origSize * 100).toFixed(1);
+
+        rOrigSize.textContent  = formatSize(origSize);
+        rNewSize.textContent   = formatSize(newSize);
+        rReduction.textContent = reduction > 0 ? '-' + reduction + '%' : '+' + Math.abs(reduction) + '%';
+
+        if (parseFloat(reduction) < 0) {
+          rReduction.style.color = '#e74c3c';
+        } else {
+          rReduction.style.color = 'var(--accent)';
+        }
+
+        resultBox.classList.add('visible');
+        progressArea.classList.remove('visible');
+        btnCompress.disabled = false;
+
+        showToast(`Sıkıştırma tamamlandı! ${reduction > 0 ? reduction + '% küçültüldü.' : 'Dosya zaten optimize.'}`);
+
+      } catch (err) {
+        console.error(err);
+        progressArea.classList.remove('visible');
+        btnCompress.disabled = false;
+        showToast('Sıkıştırma sırasında hata: ' + err.message, 'error');
+      }
+    }
+
+    /* ─────────────────────────────────────────────
+       Download
+    ───────────────────────────────────────────── */
+    btnDownload.addEventListener('click', () => {
+      if (!compressedBlob || !selectedFile) return;
+      const baseName = selectedFile.name.replace(/\.pdf$/i, '');
+      const url  = URL.createObjectURL(compressedBlob);
+      const a    = document.createElement('a');
+      a.href     = url;
+      a.download = `kucultulmus_${baseName}.pdf`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      setTimeout(() => URL.revokeObjectURL(url), 5000);
+      showToast('PDF indiriliyor...');
+    });
+
+  </script>
+</body>
+</html>

@@ -1,0 +1,1052 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>FK İmzala — PDF İmzalama Aracı</title>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+
+  <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf-lib/1.17.1/pdf-lib.min.js"></script>
+
+  <style type="text/tailwindcss">
+    @theme {
+      --color-bg-primary: #0e1310;
+      --color-bg-card: #151c17;
+      --color-bg-card-hover: #1b241d;
+      --color-accent: #1DB954;
+      --color-accent-hover: #1ed760;
+      --color-accent-dim: #1db95418;
+      --color-text-primary: #e8ece9;
+      --color-text-secondary: #9ca8a1;
+      --color-text-muted: #5a6b62;
+      --color-border: #1f2a22;
+      --color-border-hover: #2a382e;
+      --color-danger: #e74c3c;
+      --color-danger-bg: #e74c3c15;
+    }
+  </style>
+
+  <style>
+    * { font-family: 'Inter', sans-serif; }
+    body { background-color: #0e1310; color: #e8ece9; min-height: 100vh; }
+
+    ::-webkit-scrollbar { width: 6px; }
+    ::-webkit-scrollbar-track { background: #0e1310; }
+    ::-webkit-scrollbar-thumb { background: #1f2a22; border-radius: 3px; }
+
+    .drop-zone {
+      border: 2px dashed #1f2a22;
+      transition: all 0.25s ease;
+    }
+    .drop-zone.dragover {
+      border-color: #1DB954;
+      background-color: #1db95410;
+    }
+
+    #signatureCanvas {
+      cursor: crosshair;
+      touch-action: none;
+      background: transparent;
+      border-radius: 8px;
+      display: block;
+    }
+
+    .btn-primary {
+      background: linear-gradient(135deg, #1DB954, #17a34a);
+      transition: all 0.2s ease;
+    }
+    .btn-primary:hover:not(:disabled) {
+      background: linear-gradient(135deg, #1ed760, #1DB954);
+      transform: translateY(-1px);
+      box-shadow: 0 8px 24px rgba(29, 185, 84, 0.25);
+    }
+    .btn-primary:active:not(:disabled) { transform: translateY(0); }
+    .btn-primary:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+
+    .btn-secondary {
+      background: #1f2a22;
+      border: 1px solid #2a382e;
+      transition: all 0.2s ease;
+    }
+    .btn-secondary:hover {
+      background: #2a382e;
+      border-color: #3a4a3e;
+    }
+
+    .btn-danger {
+      background: #e74c3c15;
+      border: 1px solid #e74c3c30;
+      color: #e74c3c;
+      transition: all 0.2s ease;
+    }
+    .btn-danger:hover {
+      background: #e74c3c25;
+      border-color: #e74c3c50;
+    }
+
+    .toast-container {
+      position: fixed;
+      bottom: 20px;
+      right: 20px;
+      z-index: 9999;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .toast {
+      padding: 14px 20px;
+      border-radius: 12px;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      font-size: 14px;
+      font-weight: 500;
+      box-shadow: 0 8px 32px rgba(0,0,0,0.5);
+      animation: toastIn 0.35s cubic-bezier(0.34, 1.56, 0.64, 1);
+      min-width: 300px;
+      max-width: 420px;
+    }
+    .toast.toast-out {
+      animation: toastOut 0.3s ease forwards;
+    }
+    @keyframes toastIn {
+      from { opacity: 0; transform: translateX(40px) scale(0.95); }
+      to { opacity: 1; transform: translateX(0) scale(1); }
+    }
+    @keyframes toastOut {
+      from { opacity: 1; transform: translateX(0); }
+      to { opacity: 0; transform: translateX(40px); }
+    }
+
+    .page-option {
+      cursor: pointer;
+      transition: all 0.2s ease;
+    }
+    .page-option:hover { background: #1b241d; }
+    .page-option.selected {
+      border-color: #1DB954;
+      background: #1db95410;
+    }
+
+    .tab-btn {
+      padding: 10px 20px;
+      border-radius: 10px;
+      font-size: 14px;
+      font-weight: 500;
+      cursor: pointer;
+      transition: all 0.2s ease;
+      border: none;
+      background: transparent;
+      color: #9ca8a1;
+    }
+    .tab-btn.active {
+      background: #1f2a22;
+      color: #1DB954;
+    }
+    .tab-btn:hover:not(.active) { color: #e8ece9; }
+
+    .spinner {
+      width: 18px;
+      height: 18px;
+      border: 2px solid rgba(255,255,255,0.25);
+      border-top-color: #fff;
+      border-radius: 50%;
+      animation: spin 0.7s linear infinite;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    .fade-in {
+      animation: fadeIn 0.4s ease forwards;
+    }
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(12px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .canvas-wrap {
+      position: relative;
+      border-radius: 10px;
+      overflow: hidden;
+      border: 1px solid #1f2a22;
+      background: #ffffff;
+    }
+
+    .canvas-placeholder {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      pointer-events: none;
+      color: #9ca8a1;
+      font-size: 14px;
+      background: #ffffff;
+    }
+
+    input[type="range"] {
+      -webkit-appearance: none;
+      appearance: none;
+      height: 6px;
+      border-radius: 3px;
+      background: #1f2a22;
+      outline: none;
+      width: 100%;
+    }
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 18px;
+      height: 18px;
+      border-radius: 50%;
+      background: #1DB954;
+      cursor: pointer;
+      border: 2px solid #0e1310;
+      box-shadow: 0 0 0 2px #1DB954;
+    }
+    input[type="range"]::-moz-range-thumb {
+      width: 18px;
+      height: 18px;
+      border-radius: 50%;
+      background: #1DB954;
+      cursor: pointer;
+      border: 2px solid #0e1310;
+      box-shadow: 0 0 0 2px #1DB954;
+    }
+
+    @media (max-width: 640px) {
+      .toast-container { left: 16px; right: 16px; bottom: 16px; }
+      .toast { max-width: 100%; min-width: unset; }
+    }
+  </style>
+</head>
+<body class="antialiased">
+
+  <!-- Toast Container -->
+  <div id="toastContainer" class="toast-container"></div>
+
+  <!-- Header -->
+  <header class="border-b border-border bg-bg-primary/80 backdrop-blur-md sticky top-0 z-50">
+    <div class="max-w-3xl mx-auto px-4 sm:px-6 py-4 flex items-center justify-between">
+      <div class="flex items-center gap-3">
+        <div class="w-10 h-10 rounded-xl bg-accent flex items-center justify-center">
+          <i class="fa-solid fa-signature text-white text-lg"></i>
+        </div>
+        <div>
+          <h1 class="text-xl font-bold text-text-primary tracking-tight">FK İmzala</h1>
+          <p class="text-xs text-text-muted -mt-0.5">PDF İmzalama Aracı</p>
+        </div>
+      </div>
+      <button onclick="showHelp()" class="w-9 h-9 rounded-lg flex items-center justify-center text-text-secondary hover:text-text-primary hover:bg-bg-card transition-all" title="Yardım">
+        <i class="fa-regular fa-circle-question"></i>
+      </button>
+    </div>
+  </header>
+
+  <main class="max-w-3xl mx-auto px-4 sm:px-6 py-8 sm:py-10">
+
+    <!-- PDF Upload -->
+    <section class="mb-6">
+      <div class="bg-bg-card rounded-2xl border border-border p-6">
+        <div class="flex items-center gap-3 mb-5">
+          <div class="w-8 h-8 rounded-lg bg-accent/10 flex items-center justify-center">
+            <i class="fa-solid fa-file-pdf text-accent text-sm"></i>
+          </div>
+          <h2 class="text-lg font-semibold text-text-primary">PDF Dosyası Yükleyin</h2>
+        </div>
+
+        <div
+          id="dropZone"
+          class="drop-zone rounded-xl p-8 text-center cursor-pointer"
+          onclick="document.getElementById('pdfInput').click()"
+        >
+          <input type="file" id="pdfInput" accept=".pdf,application/pdf" class="hidden" onchange="handlePdfSelect(event)">
+          <div id="dropZoneContent">
+            <div class="w-14 h-14 rounded-2xl bg-bg-primary border border-border mx-auto mb-3 flex items-center justify-center">
+              <i class="fa-solid fa-cloud-arrow-up text-xl text-text-muted"></i>
+            </div>
+            <p class="text-text-primary font-medium text-sm mb-1">PDF dosyanızı buraya sürükleyin</p>
+            <p class="text-text-muted text-xs">veya tıklayarak dosya seçin</p>
+          </div>
+        </div>
+
+        <div id="fileInfo" class="hidden mt-4">
+          <div class="bg-bg-primary rounded-xl p-4 border border-border flex items-center gap-4 fade-in">
+            <div class="w-11 h-11 rounded-xl bg-danger-bg flex items-center justify-center flex-shrink-0">
+              <i class="fa-solid fa-file-pdf text-danger text-base"></i>
+            </div>
+            <div class="min-w-0 flex-1">
+              <p id="fileName" class="text-text-primary font-medium text-sm truncate"></p>
+              <p id="fileDetails" class="text-text-muted text-xs mt-0.5"></p>
+            </div>
+            <button onclick="removePdf()" class="w-8 h-8 rounded-lg flex items-center justify-center text-text-muted hover:text-danger hover:bg-danger-bg transition-all flex-shrink-0" title="Kaldır">
+              <i class="fa-solid fa-xmark"></i>
+            </button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Signature -->
+    <section class="mb-6">
+      <div class="bg-bg-card rounded-2xl border border-border p-6">
+        <div class="flex items-center gap-3 mb-5">
+          <div class="w-8 h-8 rounded-lg bg-accent/10 flex items-center justify-center">
+            <i class="fa-solid fa-pen-nib text-accent text-sm"></i>
+          </div>
+          <h2 class="text-lg font-semibold text-text-primary">İmzanızı Oluşturun</h2>
+        </div>
+
+        <div class="flex gap-1 bg-bg-primary rounded-xl p-1 mb-5">
+          <button id="tabDraw" class="tab-btn active flex-1" onclick="switchTab('draw')">
+            <i class="fa-solid fa-pen mr-2"></i>Çiz
+          </button>
+          <button id="tabUpload" class="tab-btn flex-1" onclick="switchTab('upload')">
+            <i class="fa-solid fa-image mr-2"></i>Görsel Yükle
+          </button>
+        </div>
+
+        <!-- Draw Panel -->
+        <div id="panelDraw">
+          <div class="canvas-wrap">
+            <canvas id="signatureCanvas" width="600" height="200" class="w-full"></canvas>
+            <div id="canvasPlaceholder" class="canvas-placeholder">
+              <span>Buraya imzanızı çizin</span>
+            </div>
+          </div>
+          <div class="flex items-center justify-between mt-4">
+            <p class="text-text-muted text-xs">Siyah kalem · 2 px · Beyaz zemin</p>
+            <button onclick="clearCanvas()" class="btn-danger px-4 py-2 rounded-lg text-sm font-medium flex items-center gap-2">
+              <i class="fa-solid fa-trash-can text-xs"></i>
+              Temizle
+            </button>
+          </div>
+        </div>
+
+        <!-- Upload Panel -->
+        <div id="panelUpload" class="hidden">
+          <div
+            id="sigDropZone"
+            class="drop-zone rounded-xl p-8 text-center cursor-pointer"
+            onclick="document.getElementById('sigInput').click()"
+          >
+            <input type="file" id="sigInput" accept="image/*" class="hidden" onchange="handleSigSelect(event)">
+            <div id="sigDropContent">
+              <div class="w-14 h-14 rounded-2xl bg-bg-primary border border-border mx-auto mb-3 flex items-center justify-center">
+                <i class="fa-solid fa-image text-xl text-text-muted"></i>
+              </div>
+              <p class="text-text-primary font-medium text-sm mb-1">İmza görselinizi yükleyin</p>
+              <p class="text-text-muted text-xs">PNG, JPG, WEBP desteklenir</p>
+            </div>
+          </div>
+          <div id="sigPreviewContainer" class="hidden mt-4">
+            <div class="bg-bg-primary rounded-xl p-4 border border-border text-center fade-in">
+              <img id="sigPreview" class="max-h-28 max-w-full rounded-lg border border-border mx-auto" alt="İmza önizleme">
+              <button onclick="removeSigImage()" class="btn-danger px-4 py-2 rounded-lg text-sm font-medium mt-3 inline-flex items-center gap-2">
+                <i class="fa-solid fa-trash-can text-xs"></i>
+                Kaldır
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Settings -->
+    <section class="mb-6">
+      <div class="bg-bg-card rounded-2xl border border-border p-6">
+        <div class="flex items-center gap-3 mb-5">
+          <div class="w-8 h-8 rounded-lg bg-accent/10 flex items-center justify-center">
+            <i class="fa-solid fa-sliders text-accent text-sm"></i>
+          </div>
+          <h2 class="text-lg font-semibold text-text-primary">Ayarlar</h2>
+        </div>
+
+        <!-- Placement -->
+        <div class="mb-5">
+          <p class="text-sm font-medium text-text-secondary mb-3">İmza Konumu</p>
+          <div class="space-y-3">
+            <label class="page-option selected flex items-center gap-3 p-4 rounded-xl border border-border cursor-pointer" onclick="selectPageOption(this, 'last')">
+              <input type="radio" name="pageOption" value="last" checked class="accent-accent w-4 h-4">
+              <div class="flex-1">
+                <p class="text-text-primary font-medium text-sm">Son sayfaya ekle</p>
+                <p class="text-text-muted text-xs mt-0.5">İmza yalnızca son sayfanın sağ alt köşesine eklenir</p>
+              </div>
+              <i class="fa-solid fa-file-lines text-text-muted"></i>
+            </label>
+            <label class="page-option flex items-center gap-3 p-4 rounded-xl border border-border cursor-pointer" onclick="selectPageOption(this, 'all')">
+              <input type="radio" name="pageOption" value="all" class="accent-accent w-4 h-4">
+              <div class="flex-1">
+                <p class="text-text-primary font-medium text-sm">Tüm sayfalara ekle</p>
+                <p class="text-text-muted text-xs mt-0.5">İmza her sayfanın sağ alt köşesine eklenir</p>
+              </div>
+              <i class="fa-solid fa-copy text-text-muted"></i>
+            </label>
+          </div>
+        </div>
+
+        <!-- Opacity Slider -->
+        <div class="pt-5 border-t border-border">
+          <div class="flex items-center justify-between mb-3">
+            <label class="text-sm font-medium text-text-secondary">İmza Opaklığı</label>
+            <span id="opacityValue" class="text-xs font-mono text-accent bg-accent-dim px-2 py-0.5 rounded">0.80</span>
+          </div>
+          <input type="range" id="opacitySlider" min="0.3" max="1.0" step="0.05" value="0.8" oninput="updateOpacity(this.value)">
+          <div class="flex justify-between mt-2">
+            <span class="text-text-muted text-xs">Soluk (0.3)</span>
+            <span class="text-text-muted text-xs">Tam (1.0)</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Action -->
+    <section class="mb-8">
+      <button
+        id="signBtn"
+        onclick="signAndDownload()"
+        disabled
+        class="btn-primary w-full py-4 rounded-xl text-white font-bold text-base flex items-center justify-center gap-3"
+      >
+        <i class="fa-solid fa-file-signature"></i>
+        <span id="signBtnText">İmzala ve İndir</span>
+      </button>
+      <p id="signHint" class="text-center text-text-muted text-xs mt-3">PDF dosyası ve imza gerekli</p>
+
+      <!-- Download Success State -->
+      <div id="downloadSection" class="hidden mt-4">
+        <div class="bg-accent-dim border border-accent/20 rounded-xl p-5 text-center fade-in">
+          <div class="w-12 h-12 rounded-full bg-accent/15 flex items-center justify-center mx-auto mb-3">
+            <i class="fa-solid fa-circle-check text-accent text-xl"></i>
+          </div>
+          <p class="text-text-primary font-semibold mb-1">İmzalı PDF hazır!</p>
+          <p class="text-text-muted text-xs mb-4">Dosya otomatik olarak indirildi.</p>
+          <button onclick="triggerStoredDownload()" class="btn-primary px-6 py-3 rounded-xl text-white font-semibold text-sm inline-flex items-center gap-2">
+            <i class="fa-solid fa-download"></i>
+            imzali_dosya.pdf İndir
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Features -->
+    <section class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+      <div class="bg-bg-card rounded-xl border border-border p-5 text-center">
+        <div class="w-10 h-10 rounded-xl bg-accent/10 flex items-center justify-center mx-auto mb-3">
+          <i class="fa-solid fa-shield-halved text-accent"></i>
+        </div>
+        <h3 class="text-text-primary font-semibold text-sm mb-1">Güvenli</h3>
+        <p class="text-text-muted text-xs">Dosyalarınız hiçbir sunucuya yüklenmez, tüm işlemler tarayıcınızda yapılır.</p>
+      </div>
+      <div class="bg-bg-card rounded-xl border border-border p-5 text-center">
+        <div class="w-10 h-10 rounded-xl bg-accent/10 flex items-center justify-center mx-auto mb-3">
+          <i class="fa-solid fa-bolt text-accent"></i>
+        </div>
+        <h3 class="text-text-primary font-semibold text-sm mb-1">Hızlı</h3>
+        <p class="text-text-muted text-xs">Saniyeler içinde PDF'nizi imzalayın ve indirin. Kayıt gerekmez.</p>
+      </div>
+      <div class="bg-bg-card rounded-xl border border-border p-5 text-center">
+        <div class="w-10 h-10 rounded-xl bg-accent/10 flex items-center justify-center mx-auto mb-3">
+          <i class="fa-solid fa-mobile-screen text-accent"></i>
+        </div>
+        <h3 class="text-text-primary font-semibold text-sm mb-1">Mobil Uyumlu</h3>
+        <p class="text-text-muted text-xs">Telefon ve tabletinizde de sorunsuz çalışır. Dokunmatik desteği mevcut.</p>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- Footer -->
+  <footer class="border-t border-border mt-4">
+    <div class="max-w-3xl mx-auto px-4 sm:px-6 py-5 flex flex-col sm:flex-row items-center justify-between gap-2">
+      <p class="text-text-muted text-xs">
+        <i class="fa-solid fa-lock mr-1"></i> Tüm işlemler yerel olarak yapılır. Dosyalarınız güvende.
+      </p>
+      <p class="text-text-muted text-xs">FK İmzala &copy; 2026</p>
+    </div>
+  </footer>
+
+  <!-- Help Modal -->
+  <div id="helpModal" class="fixed inset-0 z-[100] hidden">
+    <div class="absolute inset-0 bg-black/60 backdrop-blur-sm" onclick="closeHelp()"></div>
+    <div class="absolute inset-0 flex items-center justify-center p-4">
+      <div class="bg-bg-card border border-border rounded-2xl max-w-md w-full p-6 shadow-2xl fade-in">
+        <div class="flex items-center justify-between mb-5">
+          <h3 class="text-lg font-bold text-text-primary">Nasıl Kullanılır?</h3>
+          <button onclick="closeHelp()" class="w-8 h-8 rounded-lg flex items-center justify-center text-text-muted hover:text-text-primary hover:bg-bg-primary transition-all">
+            <i class="fa-solid fa-xmark"></i>
+          </button>
+        </div>
+        <div class="space-y-4">
+          <div class="flex gap-3">
+            <div class="w-7 h-7 rounded-full bg-accent/10 flex items-center justify-center flex-shrink-0 mt-0.5">
+              <span class="text-accent text-xs font-bold">1</span>
+            </div>
+            <p class="text-text-secondary text-sm">PDF dosyanızı sürükleyip bırakın veya tıklayarak seçin.</p>
+          </div>
+          <div class="flex gap-3">
+            <div class="w-7 h-7 rounded-full bg-accent/10 flex items-center justify-center flex-shrink-0 mt-0.5">
+              <span class="text-accent text-xs font-bold">2</span>
+            </div>
+            <p class="text-text-secondary text-sm">İmzanızı çizin veya imza görselinizi yükleyin.</p>
+          </div>
+          <div class="flex gap-3">
+            <div class="w-7 h-7 rounded-full bg-accent/10 flex items-center justify-center flex-shrink-0 mt-0.5">
+              <span class="text-accent text-xs font-bold">3</span>
+            </div>
+            <p class="text-text-secondary text-sm">İmza konumunu ve opaklığını ayarlayın.</p>
+          </div>
+          <div class="flex gap-3">
+            <div class="w-7 h-7 rounded-full bg-accent/10 flex items-center justify-center flex-shrink-0 mt-0.5">
+              <span class="text-accent text-xs font-bold">4</span>
+            </div>
+            <p class="text-text-secondary text-sm">"İmzala ve İndir" butonuna tıklayın, imzalı PDF'niz hazır!</p>
+          </div>
+        </div>
+        <button onclick="closeHelp()" class="btn-primary w-full py-3 rounded-xl text-white font-semibold mt-6">
+          Anladım
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // ===================== STATE =====================
+    let pdfBytes = null;
+    let pdfFileName = '';
+    let pdfPageCount = 0;
+    let sigImageBytes = null;
+    let sigImageType = '';
+    let isDrawing = false;
+    let hasDrawn = false;
+    let currentTab = 'draw';
+    let pageOption = 'last';
+    let currentDownloadUrl = null;
+
+    // ===================== CANVAS =====================
+    const canvas = document.getElementById('signatureCanvas');
+    const ctx = canvas.getContext('2d');
+    const placeholder = document.getElementById('canvasPlaceholder');
+
+    // Explicitly set canvas dimensions as numbers
+    function setupCanvas() {
+      canvas.width = 600;
+      canvas.height = 200;
+      ctx.lineCap = 'round';
+      ctx.lineJoin = 'round';
+      ctx.strokeStyle = '#000000';
+      ctx.lineWidth = 2;
+    }
+    setupCanvas();
+
+    function getPos(e) {
+      const rect = canvas.getBoundingClientRect();
+      const scaleX = canvas.width / rect.width;
+      const scaleY = canvas.height / rect.height;
+      let clientX, clientY;
+      if (e.touches && e.touches.length > 0) {
+        clientX = e.touches[0].clientX;
+        clientY = e.touches[0].clientY;
+      } else {
+        clientX = e.clientX;
+        clientY = e.clientY;
+      }
+      return {
+        x: (clientX - rect.left) * scaleX,
+        y: (clientY - rect.top) * scaleY
+      };
+    }
+
+    function startDraw(e) {
+      e.preventDefault();
+      isDrawing = true;
+      hasDrawn = true;
+      placeholder.style.display = 'none';
+      hideDownloadSection();
+      const pos = getPos(e);
+      ctx.beginPath();
+      ctx.moveTo(pos.x, pos.y);
+    }
+
+    function draw(e) {
+      if (!isDrawing) return;
+      e.preventDefault();
+      const pos = getPos(e);
+      ctx.lineTo(pos.x, pos.y);
+      ctx.stroke();
+    }
+
+    function endDraw(e) {
+      if (!isDrawing) return;
+      isDrawing = false;
+      ctx.closePath();
+      updateSignButton();
+    }
+
+    canvas.addEventListener('mousedown', startDraw);
+    canvas.addEventListener('mousemove', draw);
+    canvas.addEventListener('mouseup', endDraw);
+    canvas.addEventListener('mouseleave', endDraw);
+    canvas.addEventListener('touchstart', startDraw, { passive: false });
+    canvas.addEventListener('touchmove', draw, { passive: false });
+    canvas.addEventListener('touchend', endDraw);
+
+    function clearCanvas() {
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      hasDrawn = false;
+      placeholder.style.display = 'flex';
+      hideDownloadSection();
+      updateSignButton();
+      showToast('İmza temizlendi', 'info');
+    }
+
+    // ===================== TABS =====================
+    function switchTab(tab) {
+      currentTab = tab;
+      document.getElementById('tabDraw').classList.toggle('active', tab === 'draw');
+      document.getElementById('tabUpload').classList.toggle('active', tab === 'upload');
+      document.getElementById('panelDraw').classList.toggle('hidden', tab !== 'draw');
+      document.getElementById('panelUpload').classList.toggle('hidden', tab !== 'upload');
+      hideDownloadSection();
+      updateSignButton();
+    }
+
+    // ===================== PDF UPLOAD =====================
+    const dropZone = document.getElementById('dropZone');
+
+    ['dragenter', 'dragover', 'dragleave', 'drop'].forEach(eventName => {
+      dropZone.addEventListener(eventName, preventDefaults, false);
+      document.body.addEventListener(eventName, preventDefaults, false);
+    });
+
+    function preventDefaults(e) {
+      e.preventDefault();
+      e.stopPropagation();
+    }
+
+    dropZone.addEventListener('dragenter', () => dropZone.classList.add('dragover'));
+    dropZone.addEventListener('dragover', () => dropZone.classList.add('dragover'));
+    dropZone.addEventListener('dragleave', () => dropZone.classList.remove('dragover'));
+    dropZone.addEventListener('drop', (e) => {
+      dropZone.classList.remove('dragover');
+      const files = e.dataTransfer.files;
+      if (files.length > 0 && files[0].type === 'application/pdf') {
+        processPdfFile(files[0]);
+      } else {
+        showToast('Lütfen geçerli bir PDF dosyası yükleyin', 'error');
+      }
+    });
+
+    function handlePdfSelect(e) {
+      const file = e.target.files[0];
+      if (file) processPdfFile(file);
+    }
+
+    async function processPdfFile(file) {
+      if (file.type !== 'application/pdf') {
+        showToast('Lütfen geçerli bir PDF dosyası yükleyin', 'error');
+        return;
+      }
+      const reader = new FileReader();
+      reader.onload = async (e) => {
+        pdfBytes = new Uint8Array(e.target.result);
+        pdfFileName = file.name;
+
+        try {
+          const tempDoc = await PDFLib.PDFDocument.load(pdfBytes);
+          pdfPageCount = tempDoc.getPageCount();
+        } catch (err) {
+          pdfPageCount = 0;
+        }
+
+        document.getElementById('fileName').textContent = file.name;
+        document.getElementById('fileDetails').textContent = formatBytes(file.size) + (pdfPageCount > 0 ? ' · ' + pdfPageCount + ' sayfa' : '');
+        document.getElementById('fileInfo').classList.remove('hidden');
+        document.getElementById('dropZoneContent').innerHTML = `
+          <div class="w-14 h-14 rounded-2xl bg-accent/10 border border-accent/20 mx-auto mb-3 flex items-center justify-center">
+            <i class="fa-solid fa-check text-xl text-accent"></i>
+          </div>
+          <p class="text-accent font-medium text-sm mb-1">PDF yüklendi</p>
+          <p class="text-text-muted text-xs">Başka bir dosya yüklemek için tıklayın</p>
+        `;
+        hideDownloadSection();
+        updateSignButton();
+        showToast('PDF başarıyla yüklendi', 'success');
+      };
+      reader.readAsArrayBuffer(file);
+    }
+
+    function removePdf() {
+      pdfBytes = null;
+      pdfFileName = '';
+      pdfPageCount = 0;
+      document.getElementById('fileInfo').classList.add('hidden');
+      document.getElementById('pdfInput').value = '';
+      document.getElementById('dropZoneContent').innerHTML = `
+        <div class="w-14 h-14 rounded-2xl bg-bg-primary border border-border mx-auto mb-3 flex items-center justify-center">
+          <i class="fa-solid fa-cloud-arrow-up text-xl text-text-muted"></i>
+        </div>
+        <p class="text-text-primary font-medium text-sm mb-1">PDF dosyanızı buraya sürükleyin</p>
+        <p class="text-text-muted text-xs">veya tıklayarak dosya seçin</p>
+      `;
+      hideDownloadSection();
+      updateSignButton();
+    }
+
+    // ===================== SIG IMAGE UPLOAD =====================
+    const sigDropZone = document.getElementById('sigDropZone');
+
+    ['dragenter', 'dragover', 'dragleave', 'drop'].forEach(eventName => {
+      sigDropZone.addEventListener(eventName, preventDefaults, false);
+    });
+
+    sigDropZone.addEventListener('dragenter', () => sigDropZone.classList.add('dragover'));
+    sigDropZone.addEventListener('dragover', () => sigDropZone.classList.add('dragover'));
+    sigDropZone.addEventListener('dragleave', () => sigDropZone.classList.remove('dragover'));
+    sigDropZone.addEventListener('drop', (e) => {
+      sigDropZone.classList.remove('dragover');
+      const files = e.dataTransfer.files;
+      if (files.length > 0 && files[0].type.startsWith('image/')) {
+        processSigFile(files[0]);
+      } else {
+        showToast('Lütfen geçerli bir görsel dosyası yükleyin', 'error');
+      }
+    });
+
+    function handleSigSelect(e) {
+      const file = e.target.files[0];
+      if (file) processSigFile(file);
+    }
+
+    function processSigFile(file) {
+      if (!file.type.startsWith('image/')) {
+        showToast('Lütfen geçerli bir görsel dosyası yükleyin', 'error');
+        return;
+      }
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        sigImageBytes = new Uint8Array(e.target.result);
+        sigImageType = file.type;
+        const blob = new Blob([sigImageBytes], { type: sigImageType });
+        const url = URL.createObjectURL(blob);
+        document.getElementById('sigPreview').src = url;
+        document.getElementById('sigPreviewContainer').classList.remove('hidden');
+        document.getElementById('sigDropContent').innerHTML = `
+          <div class="w-14 h-14 rounded-2xl bg-accent/10 border border-accent/20 mx-auto mb-3 flex items-center justify-center">
+            <i class="fa-solid fa-check text-xl text-accent"></i>
+          </div>
+          <p class="text-accent font-medium text-sm mb-1">Görsel yüklendi</p>
+          <p class="text-text-muted text-xs">Başka bir görsel yüklemek için tıklayın</p>
+        `;
+        hideDownloadSection();
+        updateSignButton();
+        showToast('İmza görseli yüklendi', 'success');
+      };
+      reader.readAsArrayBuffer(file);
+    }
+
+    function removeSigImage() {
+      sigImageBytes = null;
+      sigImageType = '';
+      document.getElementById('sigPreviewContainer').classList.add('hidden');
+      document.getElementById('sigInput').value = '';
+      document.getElementById('sigDropContent').innerHTML = `
+        <div class="w-14 h-14 rounded-2xl bg-bg-primary border border-border mx-auto mb-3 flex items-center justify-center">
+          <i class="fa-solid fa-image text-xl text-text-muted"></i>
+        </div>
+        <p class="text-text-primary font-medium text-sm mb-1">İmza görselinizi yükleyin</p>
+        <p class="text-text-muted text-xs">PNG, JPG, WEBP desteklenir</p>
+      `;
+      hideDownloadSection();
+      updateSignButton();
+    }
+
+    // ===================== OPTIONS =====================
+    function selectPageOption(el, option) {
+      pageOption = option;
+      document.querySelectorAll('.page-option').forEach(o => o.classList.remove('selected'));
+      el.classList.add('selected');
+      el.querySelector('input').checked = true;
+    }
+
+    function updateOpacity(val) {
+      document.getElementById('opacityValue').textContent = parseFloat(val).toFixed(2);
+    }
+
+    // ===================== SIGN & DOWNLOAD =====================
+    function updateSignButton() {
+      const btn = document.getElementById('signBtn');
+      const hint = document.getElementById('signHint');
+      const hasSig = currentTab === 'draw' ? hasDrawn : (sigImageBytes !== null);
+      const canSign = pdfBytes !== null && hasSig;
+      btn.disabled = !canSign;
+      if (canSign) {
+        hint.textContent = 'İmzalamaya hazır!';
+        hint.className = 'text-center text-accent text-xs mt-3';
+      } else if (!pdfBytes) {
+        hint.textContent = 'PDF dosyası ve imza gerekli';
+        hint.className = 'text-center text-text-muted text-xs mt-3';
+      } else {
+        hint.textContent = 'İmza oluşturmanız gerekiyor';
+        hint.className = 'text-center text-text-muted text-xs mt-3';
+      }
+    }
+
+    function hideDownloadSection() {
+      document.getElementById('downloadSection').classList.add('hidden');
+      if (currentDownloadUrl) {
+        URL.revokeObjectURL(currentDownloadUrl);
+        currentDownloadUrl = null;
+      }
+    }
+
+    function setLoading(loading) {
+      const btn = document.getElementById('signBtn');
+      const btnText = document.getElementById('signBtnText');
+      if (loading) {
+        btn.disabled = true;
+        btnText.innerHTML = '<div class="spinner mr-2"></div> İmzalanıyor...';
+      } else {
+        btn.disabled = false;
+        btnText.innerHTML = '<i class="fa-solid fa-file-signature mr-2"></i>İmzala ve İndir';
+      }
+    }
+
+    // Convert base64 data URL to Uint8Array for pdf-lib
+    function dataUrlToUint8Array(dataUrl) {
+      const base64 = dataUrl.split(',')[1];
+      const binaryString = atob(base64);
+      const bytes = new Uint8Array(binaryString.length);
+      for (let i = 0; i < binaryString.length; i++) {
+        bytes[i] = binaryString.charCodeAt(i);
+      }
+      return bytes;
+    }
+
+    async function signAndDownload() {
+      if (!pdfBytes) {
+        showToast('Lütfen önce bir PDF dosyası yükleyin', 'error');
+        return;
+      }
+      const hasSig = currentTab === 'draw' ? hasDrawn : (sigImageBytes !== null);
+      if (!hasSig) {
+        showToast('Lütfen önce bir imza oluşturun', 'error');
+        return;
+      }
+
+      setLoading(true);
+
+      try {
+        const pdfDoc = await PDFLib.PDFDocument.load(pdfBytes);
+        const pages = pdfDoc.getPages();
+        const opacity = parseFloat(document.getElementById('opacitySlider').value);
+
+        let sigPngBytes;
+
+        if (currentTab === 'draw') {
+          // Validate canvas dimensions
+          const cw = Number(canvas.width);
+          const ch = Number(canvas.height);
+          if (!isFinite(cw) || !isFinite(ch) || cw <= 0 || ch <= 0) {
+            throw new Error('Canvas boyutları geçersiz: ' + cw + 'x' + ch);
+          }
+          // Export canvas as PNG with opacity applied
+          const dataUrl = canvasToOpacityPng(canvas, opacity);
+          sigPngBytes = dataUrlToUint8Array(dataUrl);
+        } else {
+          // Process uploaded image: load, apply opacity, export as PNG
+          const img = new Image();
+          const blob = new Blob([sigImageBytes], { type: sigImageType });
+          const url = URL.createObjectURL(blob);
+          await new Promise((resolve, reject) => {
+            img.onload = resolve;
+            img.onerror = reject;
+            img.src = url;
+          });
+          const dataUrl = imageToOpacityPng(img, opacity);
+          sigPngBytes = dataUrlToUint8Array(dataUrl);
+          URL.revokeObjectURL(url);
+        }
+
+        // Embed PNG into PDF
+        let sigPdfImage;
+        try {
+          sigPdfImage = await pdfDoc.embedPng(sigPngBytes);
+        } catch (embedErr) {
+          throw new Error('İmza PDF\'e eklenemedi: ' + embedErr.message);
+        }
+
+        // Get image dimensions with validation
+        const imgDims = sigPdfImage.size;
+        let imgWidth = Number(imgDims.width) || 0;
+        let imgHeight = Number(imgDims.height) || 0;
+
+        // Fallback if dimensions are invalid
+        if (!isFinite(imgWidth) || !isFinite(imgHeight) || imgWidth <= 0 || imgHeight <= 0) {
+          imgWidth = 300;
+          imgHeight = 150;
+        }
+
+        const aspectRatio = imgWidth / imgHeight;
+        const drawWidth = 150;
+        let drawHeight = drawWidth / aspectRatio;
+
+        // Fallback if height calculation is invalid
+        if (!isFinite(drawHeight) || isNaN(drawHeight) || drawHeight <= 0) {
+          drawHeight = 75;
+        }
+
+        const margin = 40;
+        const targetPages = pageOption === 'all' ? pages : [pages[pages.length - 1]];
+
+        for (const page of targetPages) {
+          const { width, height } = page.getSize();
+          const x = width - drawWidth - margin;
+          const y = margin;
+
+          try {
+            page.drawImage(sigPdfImage, {
+              x: x,
+              y: y,
+              width: drawWidth,
+              height: drawHeight,
+            });
+          } catch (drawErr) {
+            throw new Error('İmza sayfaya çizilemedi: ' + drawErr.message);
+          }
+        }
+
+        const signedPdfBytes = await pdfDoc.save();
+
+        // Create Blob and trigger download
+        const blob = new Blob([signedPdfBytes], { type: 'application/pdf' });
+        const blobUrl = URL.createObjectURL(blob);
+        currentDownloadUrl = blobUrl;
+
+        // Auto-trigger download
+        triggerDownload(blobUrl, 'imzali_dosya.pdf');
+
+        // Show download section
+        document.getElementById('downloadSection').classList.remove('hidden');
+
+        showToast('İmzalı PDF başarıyla indirildi!', 'success');
+      } catch (err) {
+        console.error(err);
+        showToast('Bir hata oluştu: ' + err.message, 'error');
+      } finally {
+        setLoading(false);
+      }
+    }
+
+    // Export canvas to PNG with opacity applied (preserves transparency)
+    function canvasToOpacityPng(sourceCanvas, opacity) {
+      const w = Number(sourceCanvas.width);
+      const h = Number(sourceCanvas.height);
+      if (!isFinite(w) || !isFinite(h) || w <= 0 || h <= 0) {
+        throw new Error('Canvas boyutları geçersiz');
+      }
+      const temp = document.createElement('canvas');
+      temp.width = w;
+      temp.height = h;
+      const tCtx = temp.getContext('2d');
+      tCtx.globalAlpha = opacity;
+      tCtx.drawImage(sourceCanvas, 0, 0);
+      return temp.toDataURL('image/png');
+    }
+
+    // Export image to PNG with opacity applied
+    function imageToOpacityPng(img, opacity) {
+      const w = Number(img.naturalWidth) || Number(img.width);
+      const h = Number(img.naturalHeight) || Number(img.height);
+      if (!isFinite(w) || !isFinite(h) || w <= 0 || h <= 0) {
+        throw new Error('Görsel boyutları geçersiz');
+      }
+      const temp = document.createElement('canvas');
+      temp.width = w;
+      temp.height = h;
+      const tCtx = temp.getContext('2d');
+      tCtx.globalAlpha = opacity;
+      tCtx.drawImage(img, 0, 0);
+      return temp.toDataURL('image/png');
+    }
+
+    function triggerDownload(url, filename) {
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = filename;
+      a.style.display = 'none';
+      document.body.appendChild(a);
+      a.click();
+      setTimeout(() => {
+        if (a.parentNode) document.body.removeChild(a);
+      }, 100);
+    }
+
+    function triggerStoredDownload() {
+      if (currentDownloadUrl) {
+        triggerDownload(currentDownloadUrl, 'imzali_dosya.pdf');
+      }
+    }
+
+    // ===================== TOASTS =====================
+    function showToast(message, type = 'info') {
+      const container = document.getElementById('toastContainer');
+      const toast = document.createElement('div');
+
+      const colors = {
+        success: { bg: '#1b3a24', border: '#1DB95444', icon: 'fa-circle-check', iconColor: '#1DB954' },
+        error: { bg: '#3a1b1b', border: '#e74c3c44', icon: 'fa-circle-xmark', iconColor: '#e74c3c' },
+        info: { bg: '#1b283a', border: '#3498db44', icon: 'fa-circle-info', iconColor: '#3498db' },
+        warning: { bg: '#3a2e1b', border: '#f39c1244', icon: 'fa-triangle-exclamation', iconColor: '#f39c12' }
+      };
+
+      const c = colors[type] || colors.info;
+
+      toast.className = 'toast';
+      toast.style.background = c.bg;
+      toast.style.border = `1px solid ${c.border}`;
+      toast.innerHTML = `
+        <i class="fa-solid ${c.icon}" style="color: ${c.iconColor}; font-size: 18px;"></i>
+        <span style="color: #e8ece9;">${message}</span>
+      `;
+
+      container.appendChild(toast);
+
+      setTimeout(() => {
+        toast.classList.add('toast-out');
+        setTimeout(() => toast.remove(), 300);
+      }, 4000);
+    }
+
+    // ===================== HELP MODAL =====================
+    function showHelp() {
+      document.getElementById('helpModal').classList.remove('hidden');
+    }
+    function closeHelp() {
+      document.getElementById('helpModal').classList.add('hidden');
+    }
+
+    // ===================== UTILS =====================
+    function formatBytes(bytes) {
+      if (bytes === 0) return '0 B';
+      const k = 1024;
+      const sizes = ['B', 'KB', 'MB', 'GB'];
+      const i = Math.floor(Math.log(bytes) / Math.log(k));
+      return parseFloat((bytes / Math.pow(k, i)).toFixed(1)) + ' ' + sizes[i];
+    }
+
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') closeHelp();
+    });
+
+    updateSignButton();
+  </script>
+</body>
+</html>

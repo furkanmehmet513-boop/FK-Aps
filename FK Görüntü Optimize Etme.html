@@ -1,0 +1,1216 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>FK Sosyal Medya Optimizasyonu</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" />
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg:        #0e1310;
+      --card:      #18201b;
+      --card2:     #1e2822;
+      --accent:    #1DB954;
+      --accent-dk: #17a349;
+      --accent-lt: #24d45e;
+      --text:      #ffffff;
+      --text-sec:  #a0a0a0;
+      --border:    #2a3830;
+      --danger:    #e05252;
+      --radius:    14px;
+    }
+
+    html { scroll-behavior: smooth; }
+
+    body {
+      font-family: 'Inter', sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      padding-bottom: 60px;
+    }
+
+    /* ── HEADER ── */
+    header {
+      background: linear-gradient(180deg, #0a0f0c 0%, var(--bg) 100%);
+      border-bottom: 1px solid var(--border);
+      padding: 18px 24px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      position: sticky;
+      top: 0;
+      z-index: 100;
+      backdrop-filter: blur(12px);
+    }
+    .logo {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      text-decoration: none;
+    }
+    .logo-icon {
+      width: 38px; height: 38px;
+      background: var(--accent);
+      border-radius: 10px;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 18px;
+      color: #000;
+      font-weight: 800;
+      flex-shrink: 0;
+    }
+    .logo-text { font-size: 20px; font-weight: 800; letter-spacing: -0.5px; }
+    .logo-text span { color: var(--accent); }
+    .header-badge {
+      font-size: 11px;
+      background: rgba(29,185,84,0.15);
+      color: var(--accent);
+      border: 1px solid rgba(29,185,84,0.3);
+      padding: 4px 10px;
+      border-radius: 20px;
+      font-weight: 600;
+      letter-spacing: 0.5px;
+    }
+
+    /* ── CONTAINER ── */
+    .container {
+      max-width: 960px;
+      margin: 0 auto;
+      padding: 36px 20px;
+    }
+
+    /* ── SECTION TITLES ── */
+    .section-label {
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 2px;
+      color: var(--accent);
+      text-transform: uppercase;
+      margin-bottom: 10px;
+    }
+    .section-title {
+      font-size: 22px;
+      font-weight: 700;
+      margin-bottom: 6px;
+    }
+    .section-sub {
+      font-size: 14px;
+      color: var(--text-sec);
+      margin-bottom: 28px;
+    }
+
+    /* ── STEPS ── */
+    .step-header {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      margin-bottom: 20px;
+    }
+    .step-num {
+      width: 32px; height: 32px;
+      border-radius: 50%;
+      background: var(--accent);
+      color: #000;
+      font-weight: 800;
+      font-size: 14px;
+      display: flex; align-items: center; justify-content: center;
+      flex-shrink: 0;
+    }
+    .step-num.done { background: var(--accent-dk); }
+    .step-info h3 { font-size: 16px; font-weight: 700; }
+    .step-info p  { font-size: 13px; color: var(--text-sec); }
+
+    /* ── DROP ZONE ── */
+    .drop-zone {
+      border: 2px dashed var(--border);
+      border-radius: var(--radius);
+      background: var(--card);
+      min-height: 200px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 14px;
+      cursor: pointer;
+      transition: border-color .25s, background .25s, transform .15s;
+      position: relative;
+      overflow: hidden;
+      padding: 40px 20px;
+      margin-bottom: 32px;
+    }
+    .drop-zone:hover, .drop-zone.dragover {
+      border-color: var(--accent);
+      background: rgba(29,185,84,0.05);
+      transform: scale(1.005);
+    }
+    .drop-zone.has-image { padding: 0; min-height: 240px; }
+    .drop-zone input { display: none; }
+    .drop-icon {
+      width: 64px; height: 64px;
+      border-radius: 50%;
+      background: rgba(29,185,84,0.1);
+      border: 1.5px solid rgba(29,185,84,0.25);
+      display: flex; align-items: center; justify-content: center;
+      font-size: 26px;
+      color: var(--accent);
+    }
+    .drop-title { font-size: 17px; font-weight: 700; }
+    .drop-sub   { font-size: 13px; color: var(--text-sec); text-align: center; }
+    .drop-btn {
+      background: var(--accent);
+      color: #000;
+      border: none;
+      padding: 10px 24px;
+      border-radius: 40px;
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: background .2s, transform .1s;
+    }
+    .drop-btn:hover { background: var(--accent-lt); transform: scale(1.03); }
+    .thumb-preview {
+      width: 100%; height: 240px;
+      object-fit: cover;
+      display: block;
+      border-radius: calc(var(--radius) - 2px);
+    }
+    .change-img-btn {
+      position: absolute;
+      top: 12px; right: 12px;
+      background: rgba(0,0,0,0.7);
+      color: #fff;
+      border: 1px solid rgba(255,255,255,0.2);
+      padding: 7px 14px;
+      border-radius: 40px;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      backdrop-filter: blur(8px);
+      transition: background .2s;
+    }
+    .change-img-btn:hover { background: rgba(0,0,0,0.9); }
+
+    /* ── IMAGE INFO BAR ── */
+    .img-info-bar {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 12px 16px;
+      margin-top: -20px;
+      margin-bottom: 32px;
+      font-size: 13px;
+    }
+    .img-info-bar i { color: var(--accent); }
+    .img-info-bar span { color: var(--text-sec); }
+    .img-info-bar strong { color: var(--text); }
+
+    /* ── PLATFORM CARDS ── */
+    .platforms-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 12px;
+      margin-bottom: 32px;
+    }
+    @media (min-width: 600px) {
+      .platforms-grid { grid-template-columns: repeat(3, 1fr); }
+    }
+    .platform-card {
+      background: var(--card);
+      border: 2px solid var(--border);
+      border-radius: var(--radius);
+      padding: 18px 14px;
+      cursor: pointer;
+      transition: border-color .2s, background .2s, transform .15s;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 10px;
+      text-align: center;
+      position: relative;
+      overflow: hidden;
+    }
+    .platform-card::before {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background: radial-gradient(circle at 50% 0%, rgba(29,185,84,0.08) 0%, transparent 70%);
+      opacity: 0;
+      transition: opacity .3s;
+    }
+    .platform-card:hover { border-color: rgba(29,185,84,0.4); transform: translateY(-2px); }
+    .platform-card:hover::before { opacity: 1; }
+    .platform-card.selected {
+      border-color: var(--accent);
+      background: rgba(29,185,84,0.08);
+    }
+    .platform-card.selected::before { opacity: 1; }
+    .platform-card.disabled { opacity: .4; cursor: not-allowed; pointer-events: none; }
+    .platform-icon {
+      width: 46px; height: 46px;
+      border-radius: 12px;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 22px;
+    }
+    .platform-name { font-size: 13px; font-weight: 700; }
+    .platform-dim  {
+      font-size: 11px;
+      color: var(--text-sec);
+      background: rgba(255,255,255,0.05);
+      padding: 3px 8px;
+      border-radius: 20px;
+      font-weight: 500;
+    }
+    .platform-orient {
+      font-size: 10px;
+      color: var(--text-sec);
+    }
+    .check-badge {
+      position: absolute;
+      top: 8px; right: 8px;
+      width: 20px; height: 20px;
+      background: var(--accent);
+      border-radius: 50%;
+      display: none;
+      align-items: center; justify-content: center;
+      font-size: 10px;
+      color: #000;
+      font-weight: 900;
+    }
+    .platform-card.selected .check-badge { display: flex; }
+
+    /* ── CROP PREVIEW ── */
+    .crop-section {
+      margin-bottom: 32px;
+      display: none;
+    }
+    .crop-wrapper {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      overflow: hidden;
+    }
+    .crop-topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 14px 18px;
+      border-bottom: 1px solid var(--border);
+    }
+    .crop-topbar-left {
+      display: flex; align-items: center; gap: 10px;
+    }
+    .crop-platform-icon {
+      width: 32px; height: 32px;
+      border-radius: 8px;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 15px;
+    }
+    .crop-platform-name { font-size: 14px; font-weight: 700; }
+    .crop-dims { font-size: 12px; color: var(--text-sec); }
+    .crop-hint {
+      font-size: 12px;
+      color: var(--text-sec);
+      display: flex; align-items: center; gap: 6px;
+    }
+    .crop-hint i { color: var(--accent); }
+    .crop-canvas-container {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 24px;
+      background: repeating-conic-gradient(#1a231e 0% 25%, #151d18 0% 50%) 0 0 / 20px 20px;
+    }
+    .crop-frame {
+      position: relative;
+      overflow: hidden;
+      cursor: grab;
+      border-radius: 6px;
+      box-shadow: 0 0 0 2px var(--accent), 0 8px 40px rgba(0,0,0,0.6);
+      user-select: none;
+      flex-shrink: 0;
+    }
+    .crop-frame:active { cursor: grabbing; }
+    .crop-frame canvas { display: block; }
+    .crop-grid-overlay {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      background:
+        linear-gradient(rgba(255,255,255,0.07) 1px, transparent 1px) 0 0 / 33.33% 33.33%,
+        linear-gradient(90deg, rgba(255,255,255,0.07) 1px, transparent 1px) 0 0 / 33.33% 33.33%;
+    }
+    .crop-corner {
+      position: absolute;
+      width: 16px; height: 16px;
+      border-color: var(--accent);
+      border-style: solid;
+      pointer-events: none;
+    }
+    .crop-corner.tl { top: 0; left: 0; border-width: 2px 0 0 2px; border-radius: 2px 0 0 0; }
+    .crop-corner.tr { top: 0; right: 0; border-width: 2px 2px 0 0; border-radius: 0 2px 0 0; }
+    .crop-corner.bl { bottom: 0; left: 0; border-width: 0 0 2px 2px; border-radius: 0 0 0 2px; }
+    .crop-corner.br { bottom: 0; right: 0; border-width: 0 2px 2px 0; border-radius: 0 0 2px 0; }
+
+    /* ── ZOOM CONTROL ── */
+    .zoom-control {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 14px 24px;
+      border-top: 1px solid var(--border);
+    }
+    .zoom-label { font-size: 12px; color: var(--text-sec); font-weight: 600; min-width: 90px; }
+    .zoom-slider {
+      flex: 1;
+      -webkit-appearance: none;
+      appearance: none;
+      height: 4px;
+      background: var(--border);
+      border-radius: 4px;
+      outline: none;
+      cursor: pointer;
+    }
+    .zoom-slider::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      width: 18px; height: 18px;
+      border-radius: 50%;
+      background: var(--accent);
+      cursor: pointer;
+      border: 2px solid #0e1310;
+      box-shadow: 0 2px 8px rgba(29,185,84,0.4);
+    }
+    .zoom-slider::-moz-range-thumb {
+      width: 18px; height: 18px;
+      border-radius: 50%;
+      background: var(--accent);
+      cursor: pointer;
+      border: 2px solid #0e1310;
+    }
+    .zoom-val { font-size: 12px; color: var(--accent); font-weight: 700; min-width: 38px; text-align: right; }
+
+    /* ── OPTIMIZE BUTTON ── */
+    .optimize-btn {
+      width: 100%;
+      background: linear-gradient(135deg, var(--accent) 0%, var(--accent-dk) 100%);
+      color: #000;
+      border: none;
+      padding: 16px 32px;
+      border-radius: 40px;
+      font-size: 16px;
+      font-weight: 800;
+      cursor: pointer;
+      transition: transform .15s, box-shadow .2s, opacity .2s;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      box-shadow: 0 4px 20px rgba(29,185,84,0.3);
+      margin-bottom: 28px;
+      letter-spacing: 0.3px;
+    }
+    .optimize-btn:hover { transform: translateY(-2px); box-shadow: 0 8px 30px rgba(29,185,84,0.45); }
+    .optimize-btn:active { transform: translateY(0); }
+    .optimize-btn:disabled { opacity: .4; cursor: not-allowed; transform: none; }
+
+    /* ── RESULT CARD ── */
+    .result-card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      overflow: hidden;
+      display: none;
+      margin-bottom: 28px;
+    }
+    .result-topbar {
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 14px 18px;
+      border-bottom: 1px solid var(--border);
+      background: rgba(29,185,84,0.05);
+    }
+    .result-topbar-left { display: flex; align-items: center; gap: 8px; }
+    .result-badge {
+      background: var(--accent);
+      color: #000;
+      font-size: 11px;
+      font-weight: 800;
+      padding: 3px 10px;
+      border-radius: 20px;
+      letter-spacing: 0.5px;
+    }
+    .result-body { padding: 20px; display: flex; gap: 20px; }
+    @media (max-width: 560px) { .result-body { flex-direction: column; } }
+    .result-canvas-wrap {
+      flex-shrink: 0;
+      border-radius: 8px;
+      overflow: hidden;
+      box-shadow: 0 4px 20px rgba(0,0,0,0.5);
+      background: #000;
+      display: flex; align-items: center; justify-content: center;
+    }
+    .result-canvas-wrap canvas { display: block; }
+    .result-info { flex: 1; display: flex; flex-direction: column; gap: 14px; }
+    .info-row {
+      display: flex; flex-direction: column; gap: 4px;
+    }
+    .info-row label { font-size: 11px; color: var(--text-sec); font-weight: 600; text-transform: uppercase; letter-spacing: 1px; }
+    .info-row span  { font-size: 14px; font-weight: 600; }
+    .info-row .tag  {
+      display: inline-flex; align-items: center; gap: 6px;
+      background: rgba(29,185,84,0.12);
+      border: 1px solid rgba(29,185,84,0.25);
+      color: var(--accent);
+      font-size: 13px; font-weight: 700;
+      padding: 5px 12px; border-radius: 20px;
+      width: fit-content;
+    }
+    .compare-row {
+      display: flex; align-items: center; gap: 10px;
+      background: var(--card2);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 12px 14px;
+    }
+    .compare-item { flex: 1; text-align: center; }
+    .compare-item .val { font-size: 15px; font-weight: 700; }
+    .compare-item .lbl { font-size: 11px; color: var(--text-sec); }
+    .compare-arrow { color: var(--accent); font-size: 16px; }
+    .download-btn {
+      background: linear-gradient(135deg, var(--accent) 0%, var(--accent-dk) 100%);
+      color: #000;
+      border: none;
+      padding: 13px 24px;
+      border-radius: 40px;
+      font-size: 14px;
+      font-weight: 800;
+      cursor: pointer;
+      display: flex; align-items: center; justify-content: center; gap: 8px;
+      transition: transform .15s, box-shadow .2s;
+      box-shadow: 0 4px 16px rgba(29,185,84,0.3);
+      margin-top: auto;
+    }
+    .download-btn:hover { transform: translateY(-2px); box-shadow: 0 8px 24px rgba(29,185,84,0.45); }
+
+    /* ── TOAST ── */
+    #toast-container {
+      position: fixed;
+      bottom: 28px; right: 24px;
+      display: flex; flex-direction: column; gap: 10px;
+      z-index: 9999;
+    }
+    .toast {
+      display: flex; align-items: center; gap: 12px;
+      background: var(--card2);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 14px 18px;
+      min-width: 260px;
+      max-width: 340px;
+      box-shadow: 0 8px 32px rgba(0,0,0,0.5);
+      animation: slideIn .3s ease;
+      font-size: 13px;
+      font-weight: 500;
+    }
+    .toast.success { border-left: 3px solid var(--accent); }
+    .toast.error   { border-left: 3px solid var(--danger); }
+    .toast.info    { border-left: 3px solid #4a9eff; }
+    .toast-icon.success { color: var(--accent); }
+    .toast-icon.error   { color: var(--danger); }
+    .toast-icon.info    { color: #4a9eff; }
+    @keyframes slideIn {
+      from { opacity: 0; transform: translateX(30px); }
+      to   { opacity: 1; transform: translateX(0); }
+    }
+    @keyframes slideOut {
+      from { opacity: 1; transform: translateX(0); }
+      to   { opacity: 0; transform: translateX(30px); }
+    }
+
+    /* ── DIVIDER ── */
+    .divider {
+      height: 1px;
+      background: var(--border);
+      margin: 32px 0;
+    }
+
+    /* ── FOOTER ── */
+    .footer {
+      text-align: center;
+      font-size: 12px;
+      color: var(--text-sec);
+      padding-top: 20px;
+    }
+    .footer span { color: var(--accent); font-weight: 700; }
+
+    /* ── LOADING SPINNER ── */
+    .spinner {
+      width: 18px; height: 18px;
+      border: 2.5px solid rgba(0,0,0,0.2);
+      border-top-color: #000;
+      border-radius: 50%;
+      animation: spin .7s linear infinite;
+      display: none;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    /* ── UTILITY ── */
+    .hidden { display: none !important; }
+    .mt-0 { margin-top: 0 !important; }
+  </style>
+</head>
+<body>
+
+<!-- HEADER -->
+<header>
+  <div class="logo">
+    <div class="logo-icon">FK</div>
+    <div class="logo-text">FK <span>Sosyal Medya</span></div>
+  </div>
+  <div class="header-badge">Canvas API</div>
+</header>
+
+<!-- MAIN -->
+<div class="container">
+
+  <!-- HERO -->
+  <div style="text-align:center; margin-bottom:40px; padding-top:8px;">
+    <div class="section-label">Ücretsiz Araç</div>
+    <h1 style="font-size:clamp(26px,5vw,42px); font-weight:800; letter-spacing:-1px; line-height:1.1; margin-bottom:12px;">
+      Fotoğraflarınızı <span style="color:var(--accent)">Sosyal Medya</span><br>için Optimize Edin
+    </h1>
+    <p style="color:var(--text-sec); font-size:15px; max-width:520px; margin:0 auto;">
+      Instagram, Twitter, LinkedIn, Facebook ve YouTube için doğru boyutlarda görseller oluşturun. Tek tık, anında indir.
+    </p>
+  </div>
+
+  <!-- STEP 1: UPLOAD -->
+  <div class="step-header">
+    <div class="step-num" id="step1-num">1</div>
+    <div class="step-info">
+      <h3>Fotoğraf Seçin</h3>
+      <p>Bilgisayarınızdan bir görsel yükleyin veya sürükleyip bırakın</p>
+    </div>
+  </div>
+
+  <div class="drop-zone" id="dropZone">
+    <input type="file" id="fileInput" accept="image/*" />
+    <div class="drop-icon" id="dropIcon"><i class="fa-solid fa-cloud-arrow-up"></i></div>
+    <div class="drop-title" id="dropTitle">Fotoğraf Yükle</div>
+    <div class="drop-sub" id="dropSub">PNG, JPG, WEBP desteklenir · Maks 20MB</div>
+    <button class="drop-btn" id="dropBtn" onclick="event.stopPropagation(); document.getElementById('fileInput').click()">
+      <i class="fa-solid fa-folder-open"></i> Dosya Seç
+    </button>
+    <img class="thumb-preview hidden" id="thumbPreview" alt="Önizleme" />
+    <button class="change-img-btn hidden" id="changeImgBtn" onclick="event.stopPropagation(); document.getElementById('fileInput').click()">
+      <i class="fa-solid fa-arrows-rotate"></i> Değiştir
+    </button>
+  </div>
+
+  <!-- IMAGE INFO BAR -->
+  <div class="img-info-bar hidden" id="imgInfoBar">
+    <i class="fa-solid fa-image"></i>
+    <span>Dosya:</span> <strong id="infoFileName">—</strong>
+    <span style="margin-left:auto;">Boyut:</span> <strong id="infoFileSize">—</strong>
+    <span style="margin-left:12px;">Çözünürlük:</span> <strong id="infoResolution">—</strong>
+  </div>
+
+  <!-- STEP 2: PLATFORM -->
+  <div class="step-header" style="margin-bottom:16px;">
+    <div class="step-num" id="step2-num">2</div>
+    <div class="step-info">
+      <h3>Platform Seçin</h3>
+      <p>Hedef platformu seçerek doğru boyutlara ulaşın</p>
+    </div>
+  </div>
+
+  <div class="platforms-grid" id="platformsGrid">
+
+    <div class="platform-card" data-id="instagram_post" onclick="selectPlatform(this)">
+      <div class="check-badge"><i class="fa-solid fa-check"></i></div>
+      <div class="platform-icon" style="background:linear-gradient(135deg,#f9ce34,#ee2a7b,#6228d7);">
+        <i class="fa-brands fa-instagram" style="color:#fff;"></i>
+      </div>
+      <div class="platform-name">Instagram Post</div>
+      <div class="platform-dim">1080 × 1080</div>
+      <div class="platform-orient"><i class="fa-regular fa-square"></i> Kare</div>
+    </div>
+
+    <div class="platform-card" data-id="instagram_story" onclick="selectPlatform(this)">
+      <div class="check-badge"><i class="fa-solid fa-check"></i></div>
+      <div class="platform-icon" style="background:linear-gradient(135deg,#f9ce34,#ee2a7b,#6228d7);">
+        <i class="fa-brands fa-instagram" style="color:#fff;"></i>
+      </div>
+      <div class="platform-name">Instagram Story</div>
+      <div class="platform-dim">1080 × 1920</div>
+      <div class="platform-orient"><i class="fa-regular fa-rectangle-portrait"></i> Dikey</div>
+    </div>
+
+    <div class="platform-card" data-id="twitter_post" onclick="selectPlatform(this)">
+      <div class="check-badge"><i class="fa-solid fa-check"></i></div>
+      <div class="platform-icon" style="background:#000;">
+        <i class="fa-brands fa-x-twitter" style="color:#fff;"></i>
+      </div>
+      <div class="platform-name">Twitter / X Post</div>
+      <div class="platform-dim">1600 × 900</div>
+      <div class="platform-orient"><i class="fa-regular fa-rectangle-landscape"></i> Yatay</div>
+    </div>
+
+    <div class="platform-card" data-id="linkedin_post" onclick="selectPlatform(this)">
+      <div class="check-badge"><i class="fa-solid fa-check"></i></div>
+      <div class="platform-icon" style="background:#0077b5;">
+        <i class="fa-brands fa-linkedin-in" style="color:#fff;"></i>
+      </div>
+      <div class="platform-name">LinkedIn Post</div>
+      <div class="platform-dim">1200 × 627</div>
+      <div class="platform-orient"><i class="fa-regular fa-rectangle-landscape"></i> Yatay</div>
+    </div>
+
+    <div class="platform-card" data-id="facebook_cover" onclick="selectPlatform(this)">
+      <div class="check-badge"><i class="fa-solid fa-check"></i></div>
+      <div class="platform-icon" style="background:#1877f2;">
+        <i class="fa-brands fa-facebook-f" style="color:#fff;"></i>
+      </div>
+      <div class="platform-name">Facebook Kapak</div>
+      <div class="platform-dim">851 × 315</div>
+      <div class="platform-orient"><i class="fa-regular fa-rectangle-landscape"></i> Yatay (Geniş)</div>
+    </div>
+
+    <div class="platform-card" data-id="youtube_thumbnail" onclick="selectPlatform(this)">
+      <div class="check-badge"><i class="fa-solid fa-check"></i></div>
+      <div class="platform-icon" style="background:#ff0000;">
+        <i class="fa-brands fa-youtube" style="color:#fff;"></i>
+      </div>
+      <div class="platform-name">YouTube Küçük Resim</div>
+      <div class="platform-dim">1280 × 720</div>
+      <div class="platform-orient"><i class="fa-regular fa-rectangle-landscape"></i> Yatay (16:9)</div>
+    </div>
+
+  </div>
+
+  <!-- STEP 3: CROP PREVIEW -->
+  <div class="crop-section" id="cropSection">
+    <div class="step-header" style="margin-bottom:16px;">
+      <div class="step-num">3</div>
+      <div class="step-info">
+        <h3>Kırpma Alanını Ayarlayın</h3>
+        <p>Görüntüyü sürükleyerek veya kaydırarak konumlandırın</p>
+      </div>
+    </div>
+    <div class="crop-wrapper">
+      <div class="crop-topbar">
+        <div class="crop-topbar-left">
+          <div class="crop-platform-icon" id="cropPlatformIcon"></div>
+          <div>
+            <div class="crop-platform-name" id="cropPlatformName">—</div>
+            <div class="crop-dims" id="cropDims">—</div>
+          </div>
+        </div>
+        <div class="crop-hint"><i class="fa-solid fa-hand-pointer"></i> Sürükleyerek konumlandırın</div>
+      </div>
+      <div class="crop-canvas-container">
+        <div class="crop-frame" id="cropFrame">
+          <canvas id="cropCanvas"></canvas>
+          <div class="crop-grid-overlay"></div>
+          <div class="crop-corner tl"></div>
+          <div class="crop-corner tr"></div>
+          <div class="crop-corner bl"></div>
+          <div class="crop-corner br"></div>
+        </div>
+      </div>
+      <div class="zoom-control">
+        <span class="zoom-label"><i class="fa-solid fa-magnifying-glass" style="color:var(--accent);margin-right:6px;"></i>Yakınlaştır</span>
+        <input type="range" class="zoom-slider" id="zoomSlider" min="100" max="300" value="100" step="1" />
+        <span class="zoom-val" id="zoomVal">100%</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- OPTIMIZE BUTTON -->
+  <button class="optimize-btn" id="optimizeBtn" disabled onclick="optimizeImage()">
+    <span class="spinner" id="btnSpinner"></span>
+    <i class="fa-solid fa-wand-magic-sparkles" id="btnIcon"></i>
+    <span id="btnText">Optimize Et</span>
+  </button>
+
+  <!-- RESULT CARD -->
+  <div class="result-card" id="resultCard">
+    <div class="result-topbar">
+      <div class="result-topbar-left">
+        <i class="fa-solid fa-circle-check" style="color:var(--accent);font-size:18px;"></i>
+        <span style="font-size:14px;font-weight:700;">Optimizasyon Tamamlandı</span>
+        <div class="result-badge">HAZIR</div>
+      </div>
+      <div style="font-size:12px;color:var(--text-sec);" id="resultTime">—</div>
+    </div>
+    <div class="result-body">
+      <div class="result-canvas-wrap" id="resultCanvasWrap">
+        <canvas id="resultCanvas"></canvas>
+      </div>
+      <div class="result-info">
+        <div class="info-row">
+          <label>Platform</label>
+          <div class="tag" id="resultPlatformTag"><i class="fa-solid fa-layer-group"></i> —</div>
+        </div>
+        <div class="info-row">
+          <label>Hedef Boyutlar</label>
+          <span id="resultDims">—</span>
+        </div>
+        <div class="info-row">
+          <label>Boyut Karşılaştırması</label>
+          <div class="compare-row">
+            <div class="compare-item">
+              <div class="val" id="origSize">—</div>
+              <div class="lbl">Orijinal</div>
+            </div>
+            <div class="compare-arrow"><i class="fa-solid fa-arrow-right-long"></i></div>
+            <div class="compare-item">
+              <div class="val" id="optSize" style="color:var(--accent);">—</div>
+              <div class="lbl">Optimize</div>
+            </div>
+          </div>
+        </div>
+        <div class="info-row">
+          <label>Orijinal Çözünürlük</label>
+          <span id="origResInfo">—</span>
+        </div>
+        <button class="download-btn" id="downloadBtn" onclick="downloadImage()">
+          <i class="fa-solid fa-download"></i> İndir (.jpg)
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <div class="divider"></div>
+
+  <div class="footer">
+    <p>FK Sosyal Medya Optimizasyonu · Tüm işlemler tarayıcınızda gerçekleşir · <span>Gizlilik Öncelikli</span></p>
+  </div>
+
+</div>
+
+<!-- TOAST CONTAINER -->
+<div id="toast-container"></div>
+
+<script>
+/* ══════════════════════════════════════════
+   PLATFORM DEFINITIONS
+══════════════════════════════════════════ */
+const PLATFORMS = {
+  instagram_post:    { name: 'Instagram Post',         w: 1080, h: 1080, icon: 'fa-brands fa-instagram', iconBg: 'linear-gradient(135deg,#f9ce34,#ee2a7b,#6228d7)', iconColor: '#fff', file: 'instagram_post' },
+  instagram_story:   { name: 'Instagram Story',        w: 1080, h: 1920, icon: 'fa-brands fa-instagram', iconBg: 'linear-gradient(135deg,#f9ce34,#ee2a7b,#6228d7)', iconColor: '#fff', file: 'instagram_story' },
+  twitter_post:      { name: 'Twitter / X Post',       w: 1600, h:  900, icon: 'fa-brands fa-x-twitter', iconBg: '#000',     iconColor: '#fff', file: 'twitter_post' },
+  linkedin_post:     { name: 'LinkedIn Post',          w: 1200, h:  627, icon: 'fa-brands fa-linkedin-in', iconBg: '#0077b5', iconColor: '#fff', file: 'linkedin_post' },
+  facebook_cover:    { name: 'Facebook Kapak',         w:  851, h:  315, icon: 'fa-brands fa-facebook-f', iconBg: '#1877f2', iconColor: '#fff', file: 'facebook_cover' },
+  youtube_thumbnail: { name: 'YouTube Küçük Resim',    w: 1280, h:  720, icon: 'fa-brands fa-youtube',   iconBg: '#ff0000', iconColor: '#fff', file: 'youtube_thumbnail' },
+};
+
+/* ══════════════════════════════════════════
+   STATE
+══════════════════════════════════════════ */
+let state = {
+  img: null,         // HTMLImageElement
+  fileName: '',
+  fileSize: 0,
+  naturalW: 0,
+  naturalH: 0,
+  platformId: null,
+  platform: null,
+  // crop state
+  offsetX: 0,       // pixel offset inside the source image (unscaled)
+  offsetY: 0,
+  zoom: 1,          // zoom multiplier (1 = fit)
+  dragging: false,
+  dragStartX: 0,
+  dragStartY: 0,
+  dragStartOX: 0,
+  dragStartOY: 0,
+  // preview frame size (display)
+  frameW: 0,
+  frameH: 0,
+  // scale from display frame → output pixels
+  displayScale: 1,
+  resultDataUrl: null,
+  resultFilename: '',
+};
+
+/* ══════════════════════════════════════════
+   DOM REFS
+══════════════════════════════════════════ */
+const dropZone      = document.getElementById('dropZone');
+const fileInput     = document.getElementById('fileInput');
+const thumbPreview  = document.getElementById('thumbPreview');
+const changeImgBtn  = document.getElementById('changeImgBtn');
+const dropIcon      = document.getElementById('dropIcon');
+const dropTitle     = document.getElementById('dropTitle');
+const dropSub       = document.getElementById('dropSub');
+const dropBtn       = document.getElementById('dropBtn');
+const imgInfoBar    = document.getElementById('imgInfoBar');
+const infoFileName  = document.getElementById('infoFileName');
+const infoFileSize  = document.getElementById('infoFileSize');
+const infoResolution= document.getElementById('infoResolution');
+const cropSection   = document.getElementById('cropSection');
+const cropFrame     = document.getElementById('cropFrame');
+const cropCanvas    = document.getElementById('cropCanvas');
+const cropPlatformIcon = document.getElementById('cropPlatformIcon');
+const cropPlatformName = document.getElementById('cropPlatformName');
+const cropDims      = document.getElementById('cropDims');
+const zoomSlider    = document.getElementById('zoomSlider');
+const zoomVal       = document.getElementById('zoomVal');
+const optimizeBtn   = document.getElementById('optimizeBtn');
+const btnSpinner    = document.getElementById('btnSpinner');
+const btnIcon       = document.getElementById('btnIcon');
+const btnText       = document.getElementById('btnText');
+const resultCard    = document.getElementById('resultCard');
+const resultCanvas  = document.getElementById('resultCanvas');
+const resultCanvasWrap = document.getElementById('resultCanvasWrap');
+const resultPlatformTag= document.getElementById('resultPlatformTag');
+const resultDims    = document.getElementById('resultDims');
+const origSize      = document.getElementById('origSize');
+const optSize       = document.getElementById('optSize');
+const origResInfo   = document.getElementById('origResInfo');
+const resultTime    = document.getElementById('resultTime');
+
+/* ══════════════════════════════════════════
+   FILE INPUT / DROP ZONE
+══════════════════════════════════════════ */
+dropZone.addEventListener('click', () => fileInput.click());
+fileInput.addEventListener('change', e => { if (e.target.files[0]) loadFile(e.target.files[0]); });
+
+dropZone.addEventListener('dragover', e => { e.preventDefault(); dropZone.classList.add('dragover'); });
+dropZone.addEventListener('dragleave', () => dropZone.classList.remove('dragover'));
+dropZone.addEventListener('drop', e => {
+  e.preventDefault();
+  dropZone.classList.remove('dragover');
+  const f = e.dataTransfer.files[0];
+  if (f && f.type.startsWith('image/')) loadFile(f);
+  else showToast('Lütfen geçerli bir görsel dosyası seçin.', 'error');
+});
+
+function loadFile(file) {
+  if (file.size > 20 * 1024 * 1024) { showToast('Dosya 20MB\'dan büyük olamaz.', 'error'); return; }
+  const reader = new FileReader();
+  reader.onload = ev => {
+    const img = new Image();
+    img.onload = () => {
+      state.img      = img;
+      state.fileName = file.name;
+      state.fileSize = file.size;
+      state.naturalW = img.naturalWidth;
+      state.naturalH = img.naturalHeight;
+      showImageUploaded(ev.target.result);
+      showToast('Görsel başarıyla yüklendi!', 'success');
+    };
+    img.src = ev.target.result;
+  };
+  reader.readAsDataURL(file);
+}
+
+function showImageUploaded(dataUrl) {
+  // switch drop zone to thumbnail mode
+  dropIcon.classList.add('hidden');
+  dropTitle.classList.add('hidden');
+  dropSub.classList.add('hidden');
+  dropBtn.classList.add('hidden');
+  thumbPreview.src = dataUrl;
+  thumbPreview.classList.remove('hidden');
+  changeImgBtn.classList.remove('hidden');
+  dropZone.classList.add('has-image');
+  // info bar
+  imgInfoBar.classList.remove('hidden');
+  infoFileName.textContent  = state.fileName.length > 28 ? state.fileName.substring(0,25)+'…' : state.fileName;
+  infoFileSize.textContent  = formatBytes(state.fileSize);
+  infoResolution.textContent= `${state.naturalW} × ${state.naturalH} px`;
+  // unlock platform cards (they may have been disabled)
+  document.querySelectorAll('.platform-card').forEach(c => c.classList.remove('disabled'));
+  // if platform already chosen, re-init crop
+  if (state.platformId) initCrop();
+  updateOptimizeBtn();
+}
+
+/* ══════════════════════════════════════════
+   PLATFORM SELECTION
+══════════════════════════════════════════ */
+function selectPlatform(card) {
+  if (!state.img) { showToast('Önce bir fotoğraf yükleyin.', 'info'); return; }
+  document.querySelectorAll('.platform-card').forEach(c => c.classList.remove('selected'));
+  card.classList.add('selected');
+  state.platformId = card.dataset.id;
+  state.platform   = PLATFORMS[state.platformId];
+  initCrop();
+  updateOptimizeBtn();
+}
+
+/* ══════════════════════════════════════════
+   CROP INIT & RENDER
+══════════════════════════════════════════ */
+const MAX_FRAME_W = 560;
+const MAX_FRAME_H = 380;
+
+function initCrop() {
+  const p = state.platform;
+  // determine display frame dimensions (keep aspect ratio, fit within max)
+  const aspect = p.w / p.h;
+  let fW, fH;
+  if (aspect >= 1) {
+    fW = Math.min(MAX_FRAME_W, p.w);
+    fH = Math.round(fW / aspect);
+    if (fH > MAX_FRAME_H) { fH = MAX_FRAME_H; fW = Math.round(fH * aspect); }
+  } else {
+    fH = Math.min(MAX_FRAME_H, p.h);
+    fW = Math.round(fH * aspect);
+    if (fW > MAX_FRAME_W) { fW = MAX_FRAME_W; fH = Math.round(fW / aspect); }
+  }
+  state.frameW = fW;
+  state.frameH = fH;
+  state.displayScale = p.w / fW; // 1 display px = displayScale output px
+
+  // reset crop position: center image in frame
+  state.zoom = 1;
+  zoomSlider.value = 100;
+  zoomVal.textContent = '100%';
+  centerCrop();
+
+  // set canvas size
+  cropCanvas.width  = fW;
+  cropCanvas.height = fH;
+  cropFrame.style.width  = fW + 'px';
+  cropFrame.style.height = fH + 'px';
+
+  // update topbar
+  cropPlatformName.textContent = p.name;
+  cropDims.textContent = `${p.w} × ${p.h} piksel`;
+  cropPlatformIcon.innerHTML = `<i class="${p.icon}" style="color:${p.iconColor};font-size:15px;"></i>`;
+  cropPlatformIcon.style.background = p.iconBg;
+  cropPlatformIcon.style.borderRadius = '8px';
+  cropPlatformIcon.style.width = '32px';
+  cropPlatformIcon.style.height = '32px';
+  cropPlatformIcon.style.display = 'flex';
+  cropPlatformIcon.style.alignItems = 'center';
+  cropPlatformIcon.style.justifyContent = 'center';
+
+  cropSection.style.display = 'block';
+  renderCrop();
+  cropSection.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+}
+
+function centerCrop() {
+  // Compute source region size independently (no offset dependency)
+  const p = state.platform;
+  const ratioX = state.naturalW / p.w;
+  const ratioY = state.naturalH / p.h;
+  const coverScale = Math.min(ratioX, ratioY);
+  const sw = (p.w * coverScale) / state.zoom;
+  const sh = (p.h * coverScale) / state.zoom;
+  state.offsetX = Math.max(0, (state.naturalW - sw) / 2);
+  state.offsetY = Math.max(0, (state.naturalH - sh) / 2);
+}
+
+// Compute source crop rect (sx, sy, sw, sh) using "cover" strategy
+// The image covers the platform frame entirely; zoom scales it in.
+function getCropRect() {
+  const p   = state.platform;
+  const img = state.img;
+
+  // coverScale: how many image px map to 1 output px (choose min so image covers fully)
+  // To COVER the output rect: scale image so its smaller dimension fills the output → pick max ratio
+  const ratioX = img.naturalWidth  / p.w;
+  const ratioY = img.naturalHeight / p.h;
+  const coverScale = Math.min(ratioX, ratioY); // shrink: use min so both dims are >= output
+
+  // source region w/h at current zoom
+  const sw = (p.w * coverScale) / state.zoom;
+  const sh = (p.h * coverScale) / state.zoom;
+
+  // clamp offsets so crop stays within image
+  const maxOX = Math.max(img.naturalWidth  - sw, 0);
+  const maxOY = Math.max(img.naturalHeight - sh, 0);
+  const sx = Math.min(Math.max(state.offsetX, 0), maxOX);
+  const sy = Math.min(Math.max(state.offsetY, 0), maxOY);
+
+  return { sx, sy, sw, sh };
+}
+
+function renderCrop() {
+  if (!state.img || !state.platform) return;
+  const ctx = cropCanvas.getContext('2d');
+  ctx.clearRect(0, 0, cropCanvas.width, cropCanvas.height);
+  const { sx, sy, sw, sh } = getCropRect();
+  ctx.drawImage(state.img, sx, sy, sw, sh, 0, 0, cropCanvas.width, cropCanvas.height);
+}
+
+/* ══════════════════════════════════════════
+   ZOOM SLIDER
+══════════════════════════════════════════ */
+zoomSlider.addEventListener('input', () => {
+  const pct = parseInt(zoomSlider.value);
+  state.zoom = pct / 100;
+  zoomVal.textContent = pct + '%';
+  clampOffset();
+  renderCrop();
+});
+
+function clampOffset() {
+  const { sw, sh } = getCropRect();
+  state.offsetX = Math.min(Math.max(state.offsetX, 0), Math.max(state.img.naturalWidth  - sw, 0));
+  state.offsetY = Math.min(Math.max(state.offsetY, 0), Math.max(state.img.naturalHeight - sh, 0));
+}
+
+/* ══════════════════════════════════════════
+   DRAG (MOUSE + TOUCH)
+══════════════════════════════════════════ */
+cropFrame.addEventListener('mousedown', startDrag);
+cropFrame.addEventListener('touchstart', e => { e.preventDefault(); startDrag(e.touches[0]); }, { passive: false });
+window.addEventListener('mousemove', moveDrag);
+window.addEventListener('touchmove', e => { if (state.dragging) { e.preventDefault(); moveDrag(e.touches[0]); } }, { passive: false });
+window.addEventListener('mouseup', endDrag);
+window.addEventListener('touchend', endDrag);
+
+function startDrag(e) {
+  if (!state.img || !state.platform) return;
+  state.dragging    = true;
+  state.dragStartX  = e.clientX;
+  state.dragStartY  = e.clientY;
+  state.dragStartOX = state.offsetX;
+  state.dragStartOY = state.offsetY;
+}
+
+function moveDrag(e) {
+  if (!state.dragging) return;
+  const dx = e.clientX - state.dragStartX; // display px
+  const dy = e.clientY - state.dragStartY;
+  // convert display px delta → source px delta
+  const { sw, sh } = getCropRect();
+  const srcPerDisplayX = sw / state.frameW;
+  const srcPerDisplayY = sh / state.frameH;
+  state.offsetX = state.dragStartOX - dx * srcPerDisplayX;
+  state.offsetY = state.dragStartOY - dy * srcPerDisplayY;
+  clampOffset();
+  renderCrop();
+}
+
+function endDrag() { state.dragging = false; }
+
+/* ══════════════════════════════════════════
+   OPTIMIZE
+══════════════════════════════════════════ */
+function updateOptimizeBtn() {
+  optimizeBtn.disabled = !(state.img && state.platformId);
+}
+
+function optimizeImage() {
+  if (!state.img || !state.platform) return;
+  const t0 = performance.now();
+  // show spinner
+  btnSpinner.style.display = 'block';
+  btnIcon.classList.add('hidden');
+  btnText.textContent = 'İşleniyor…';
+  optimizeBtn.disabled = true;
+
+  setTimeout(() => {
+    try {
+      const p = state.platform;
+      const { sx, sy, sw, sh } = getCropRect();
+
+      // draw to result canvas at full resolution
+      resultCanvas.width  = p.w;
+      resultCanvas.height = p.h;
+      const ctx = resultCanvas.getContext('2d');
+      ctx.drawImage(state.img, sx, sy, sw, sh, 0, 0, p.w, p.h);
+
+      const dataUrl = resultCanvas.toDataURL('image/jpeg', 0.9);
+      state.resultDataUrl = dataUrl;
+      state.resultFilename = p.file + '.jpg';
+
+      // estimate output size from base64
+      const b64 = dataUrl.split(',')[1];
+      const outBytes = Math.round((b64.length * 3) / 4);
+
+      // show result card with small preview
+      const maxPrevW = 200, maxPrevH = 150;
+      const pAspect = p.w / p.h;
+      let pvW, pvH;
+      if (pAspect >= 1) { pvW = maxPrevW; pvH = Math.round(pvW / pAspect); if (pvH > maxPrevH) { pvH = maxPrevH; pvW = Math.round(pvH * pAspect); } }
+      else { pvH = maxPrevH; pvW = Math.round(pvH * pAspect); if (pvW > maxPrevW) { pvW = maxPrevW; pvH = Math.round(pvW / pAspect); } }
+
+      const prevCanvas = document.createElement('canvas');
+      prevCanvas.width  = pvW;
+      prevCanvas.height = pvH;
+      prevCanvas.getContext('2d').drawImage(resultCanvas, 0, 0, pvW, pvH);
+      resultCanvasWrap.innerHTML = '';
+      resultCanvasWrap.appendChild(prevCanvas);
+
+      resultPlatformTag.innerHTML = `<i class="${p.icon}"></i> ${p.name}`;
+      resultDims.textContent = `${p.w} × ${p.h} piksel`;
+      origSize.textContent   = formatBytes(state.fileSize);
+      optSize.textContent    = formatBytes(outBytes);
+      origResInfo.textContent= `${state.naturalW} × ${state.naturalH} px`;
+      const elapsed = Math.round(performance.now() - t0);
+      resultTime.textContent = `${elapsed} ms'de tamamlandı`;
+
+      resultCard.style.display = 'block';
+      resultCard.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+
+      showToast('Görsel başarıyla optimize edildi!', 'success');
+    } catch(err) {
+      showToast('Bir hata oluştu: ' + err.message, 'error');
+    } finally {
+      btnSpinner.style.display = 'none';
+      btnIcon.classList.remove('hidden');
+      btnText.textContent = 'Optimize Et';
+      optimizeBtn.disabled = false;
+    }
+  }, 120);
+}
+
+/* ══════════════════════════════════════════
+   DOWNLOAD
+══════════════════════════════════════════ */
+function downloadImage() {
+  if (!state.resultDataUrl) return;
+  const a = document.createElement('a');
+  a.href     = state.resultDataUrl;
+  a.download = state.resultFilename;
+  a.click();
+  showToast(`"${state.resultFilename}" indirildi.`, 'success');
+}
+
+/* ══════════════════════════════════════════
+   TOAST
+══════════════════════════════════════════ */
+function showToast(message, type = 'info') {
+  const icons = { success: 'fa-circle-check', error: 'fa-circle-xmark', info: 'fa-circle-info' };
+  const tc = document.getElementById('toast-container');
+  const t  = document.createElement('div');
+  t.className = `toast ${type}`;
+  t.innerHTML = `<i class="fa-solid ${icons[type]} toast-icon ${type}" style="font-size:18px;flex-shrink:0;"></i><span>${message}</span>`;
+  tc.appendChild(t);
+  setTimeout(() => {
+    t.style.animation = 'slideOut .3s ease forwards';
+    setTimeout(() => t.remove(), 320);
+  }, 3200);
+}
+
+/* ══════════════════════════════════════════
+   HELPERS
+══════════════════════════════════════════ */
+function formatBytes(bytes) {
+  if (bytes < 1024) return bytes + ' B';
+  if (bytes < 1024 * 1024) return (bytes / 1024).toFixed(1) + ' KB';
+  return (bytes / (1024 * 1024)).toFixed(2) + ' MB';
+}
+
+/* ══════════════════════════════════════════
+   INITIAL STATE: disable platform cards
+   until image is loaded
+══════════════════════════════════════════ */
+// (cards are never actually 'disabled' visually at start — they show toast instead)
+</script>
+</body>
+</html>

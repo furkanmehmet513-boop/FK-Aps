@@ -1,0 +1,658 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>FK Dönüştür - Görsel Format Dönüştürücü</title>
+    <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+    <style>
+        * { font-family: 'Inter', sans-serif; }
+        body { background-color: #0e1310; color: #e8ece9; }
+        
+        /* Custom scrollbar */
+        ::-webkit-scrollbar { width: 8px; }
+        ::-webkit-scrollbar-track { background: #0e1310; }
+        ::-webkit-scrollbar-thumb { background: #1a2520; border-radius: 4px; }
+        ::-webkit-scrollbar-thumb:hover { background: #1DB954; }
+        
+        /* Drag zone animations */
+        .drag-zone {
+            transition: all 0.3s ease;
+            border: 2px dashed #2a3a32;
+        }
+        .drag-zone.drag-over {
+            border-color: #1DB954;
+            background-color: rgba(29, 185, 84, 0.08);
+            transform: scale(1.01);
+        }
+        
+        /* Quality slider */
+        input[type="range"] {
+            -webkit-appearance: none;
+            appearance: none;
+            width: 100%;
+            height: 6px;
+            border-radius: 3px;
+            background: #1a2520;
+            outline: none;
+        }
+        input[type="range"]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            appearance: none;
+            width: 20px;
+            height: 20px;
+            border-radius: 50%;
+            background: #1DB954;
+            cursor: pointer;
+            transition: transform 0.15s ease;
+        }
+        input[type="range"]::-webkit-slider-thumb:hover {
+            transform: scale(1.2);
+        }
+        input[type="range"]::-moz-range-thumb {
+            width: 20px;
+            height: 20px;
+            border-radius: 50%;
+            background: #1DB954;
+            cursor: pointer;
+            border: none;
+        }
+        
+        /* Toast animations */
+        @keyframes toastIn {
+            from { transform: translateX(100%); opacity: 0; }
+            to { transform: translateX(0); opacity: 1; }
+        }
+        @keyframes toastOut {
+            from { transform: translateX(0); opacity: 1; }
+            to { transform: translateX(100%); opacity: 0; }
+        }
+        .toast-enter { animation: toastIn 0.3s ease forwards; }
+        .toast-exit { animation: toastOut 0.3s ease forwards; }
+        
+        /* Card hover */
+        .file-card {
+            transition: all 0.2s ease;
+        }
+        .file-card:hover {
+            border-color: #1DB954;
+            box-shadow: 0 0 20px rgba(29, 185, 84, 0.1);
+        }
+        
+        /* Button glow */
+        .btn-glow {
+            transition: all 0.2s ease;
+        }
+        .btn-glow:hover {
+            box-shadow: 0 0 20px rgba(29, 185, 84, 0.3);
+            transform: translateY(-1px);
+        }
+        .btn-glow:active {
+            transform: translateY(0);
+        }
+        
+        /* Spinner */
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+        .spinner {
+            animation: spin 0.8s linear infinite;
+        }
+        
+        /* Pulse animation for processing */
+        @keyframes pulse-ring {
+            0% { transform: scale(0.8); opacity: 0.5; }
+            100% { transform: scale(1.3); opacity: 0; }
+        }
+        .pulse-ring::before {
+            content: '';
+            position: absolute;
+            inset: -4px;
+            border-radius: 50%;
+            border: 2px solid #1DB954;
+            animation: pulse-ring 1.5s ease-out infinite;
+        }
+        
+        /* Progress bar */
+        .progress-bar {
+            transition: width 0.3s ease;
+        }
+        
+        /* Image preview hover */
+        .preview-img {
+            transition: transform 0.3s ease;
+        }
+        .preview-img:hover {
+            transform: scale(1.02);
+        }
+        
+        /* Format select */
+        select {
+            background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' fill='none' viewBox='0 0 24 24' stroke='%231DB954'%3E%3Cpath stroke-linecap='round' stroke-linejoin='round' stroke-width='2' d='M19 9l-7 7-7-7'%3E%3C/path%3E%3C/svg%3E");
+            background-repeat: no-repeat;
+            background-position: right 12px center;
+            background-size: 16px;
+            -webkit-appearance: none;
+            appearance: none;
+        }
+    </style>
+</head>
+<body class="min-h-screen">
+    <!-- Header -->
+    <header class="border-b border-[#1a2520] bg-[#0e1310]/80 backdrop-blur-md sticky top-0 z-50">
+        <div class="max-w-6xl mx-auto px-4 py-4 flex items-center justify-between">
+            <div class="flex items-center gap-3">
+                <div class="w-10 h-10 rounded-xl bg-[#1DB954] flex items-center justify-center">
+                    <i class="fa-solid fa-shuffle text-[#0e1310] text-lg"></i>
+                </div>
+                <div>
+                    <h1 class="text-xl font-bold text-white tracking-tight">FK Dönüştür</h1>
+                    <p class="text-xs text-[#6b8a75]">Görsel Format Dönüştürücü</p>
+                </div>
+            </div>
+            <a href="https://github.com" target="_blank" class="text-[#6b8a75] hover:text-[#1DB954] transition-colors">
+                <i class="fa-brands fa-github text-xl"></i>
+            </a>
+        </div>
+    </header>
+
+    <main class="max-w-6xl mx-auto px-4 py-8">
+        <!-- Drag & Drop Zone -->
+        <div id="dropZone" class="drag-zone rounded-2xl p-12 text-center cursor-pointer relative overflow-hidden">
+            <input type="file" id="fileInput" class="hidden" accept="image/png,image/jpeg,image/jpg,image/webp" multiple>
+            <div class="relative z-10">
+                <div class="w-20 h-20 rounded-2xl bg-[#1a2520] border border-[#2a3a32] flex items-center justify-center mx-auto mb-6">
+                    <i class="fa-solid fa-cloud-arrow-up text-[#1DB954] text-3xl"></i>
+                </div>
+                <h2 class="text-2xl font-bold text-white mb-2">Görselleri Sürükleyin veya Yükleyin</h2>
+                <p class="text-[#6b8a75] mb-2">PNG, JPEG, WEBP formatları desteklenir</p>
+                <p class="text-sm text-[#4a6a52]">Tek veya çoklu dosya seçebilirsiniz</p>
+                <button onclick="document.getElementById('fileInput').click()" class="mt-6 px-6 py-2.5 bg-[#1a2520] border border-[#2a3a32] rounded-xl text-[#1DB954] font-medium hover:bg-[#1DB954] hover:text-[#0e1310] hover:border-[#1DB954] transition-all duration-200">
+                    <i class="fa-solid fa-folder-open mr-2"></i>Dosya Seç
+                </button>
+            </div>
+            <!-- Decorative background elements -->
+            <div class="absolute top-0 left-0 w-32 h-32 bg-[#1DB954]/5 rounded-full blur-3xl -translate-x-1/2 -translate-y-1/2"></div>
+            <div class="absolute bottom-0 right-0 w-40 h-40 bg-[#1DB954]/5 rounded-full blur-3xl translate-x-1/2 translate-y-1/2"></div>
+        </div>
+
+        <!-- Settings Panel -->
+        <div id="settingsPanel" class="mt-6 hidden">
+            <div class="bg-[#121a16] border border-[#1a2520] rounded-2xl p-6">
+                <div class="flex flex-wrap items-end gap-6">
+                    <!-- Format Selector -->
+                    <div class="flex-1 min-w-[200px]">
+                        <label class="block text-sm font-medium text-[#6b8a75] mb-2">
+                            <i class="fa-solid fa-file-image mr-1.5"></i>Çıktı Formatı
+                        </label>
+                        <select id="formatSelect" class="w-full bg-[#0e1310] border border-[#2a3a32] rounded-xl px-4 py-3 text-white focus:border-[#1DB954] focus:outline-none transition-colors cursor-pointer">
+                            <option value="png">PNG</option>
+                            <option value="jpeg" selected>JPEG</option>
+                            <option value="webp">WEBP</option>
+                        </select>
+                    </div>
+                    
+                    <!-- Quality Slider -->
+                    <div class="flex-1 min-w-[250px]" id="qualityContainer">
+                        <div class="flex justify-between items-center mb-2">
+                            <label class="text-sm font-medium text-[#6b8a75]">
+                                <i class="fa-solid fa-gauge-high mr-1.5"></i>Kalite
+                            </label>
+                            <span id="qualityValue" class="text-sm font-bold text-[#1DB954] bg-[#1DB954]/10 px-2 py-0.5 rounded-lg">85%</span>
+                        </div>
+                        <input type="range" id="qualitySlider" min="10" max="100" value="85">
+                        <div class="flex justify-between text-xs text-[#4a6a52] mt-1">
+                            <span>Düşük</span>
+                            <span>Yüksek</span>
+                        </div>
+                    </div>
+                    
+                    <!-- Batch Download Button -->
+                    <div id="batchActions" class="hidden">
+                        <button id="batchDownloadBtn" class="btn-glow px-6 py-3 bg-[#1DB954] text-[#0e1310] rounded-xl font-semibold flex items-center gap-2">
+                            <i class="fa-solid fa-file-zipper"></i>
+                            Tümünü Dönüştür ve ZIP İndir
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- File List -->
+        <div id="fileList" class="mt-6 space-y-4"></div>
+
+        <!-- Empty State -->
+        <div id="emptyState" class="mt-12 text-center">
+            <div class="w-24 h-24 rounded-full bg-[#121a16] border border-[#1a2520] flex items-center justify-center mx-auto mb-4">
+                <i class="fa-solid fa-images text-[#2a3a32] text-3xl"></i>
+            </div>
+            <h3 class="text-lg font-semibold text-[#4a6a52]">Henüz dosya yüklenmedi</h3>
+            <p class="text-sm text-[#3a5a42] mt-1">Yukarıdaki alana görselleri sürükleyerek başlayın</p>
+        </div>
+    </main>
+
+    <!-- Footer -->
+    <footer class="border-t border-[#1a2520] mt-16 py-6">
+        <div class="max-w-6xl mx-auto px-4 text-center">
+            <p class="text-sm text-[#4a6a52]">
+                <i class="fa-solid fa-shield-halved mr-1"></i>
+                Tüm işlemler tarayıcınızda yapılır, dosyalar sunucuya yüklenmez.
+            </p>
+        </div>
+    </footer>
+
+    <!-- Toast Container -->
+    <div id="toastContainer" class="fixed top-20 right-4 z-50 space-y-3 max-w-sm"></div>
+
+    <script>
+        // State
+        let files = [];
+        let convertedFiles = new Map();
+
+        // DOM Elements
+        const dropZone = document.getElementById('dropZone');
+        const fileInput = document.getElementById('fileInput');
+        const settingsPanel = document.getElementById('settingsPanel');
+        const fileList = document.getElementById('fileList');
+        const emptyState = document.getElementById('emptyState');
+        const formatSelect = document.getElementById('formatSelect');
+        const qualitySlider = document.getElementById('qualitySlider');
+        const qualityValue = document.getElementById('qualityValue');
+        const qualityContainer = document.getElementById('qualityContainer');
+        const batchActions = document.getElementById('batchActions');
+        const batchDownloadBtn = document.getElementById('batchDownloadBtn');
+        const toastContainer = document.getElementById('toastContainer');
+
+        // Event Listeners
+        dropZone.addEventListener('dragover', (e) => {
+            e.preventDefault();
+            dropZone.classList.add('drag-over');
+        });
+
+        dropZone.addEventListener('dragleave', () => {
+            dropZone.classList.remove('drag-over');
+        });
+
+        dropZone.addEventListener('drop', (e) => {
+            e.preventDefault();
+            dropZone.classList.remove('drag-over');
+            handleFiles(e.dataTransfer.files);
+        });
+
+        dropZone.addEventListener('click', () => {
+            fileInput.click();
+        });
+
+        fileInput.addEventListener('change', (e) => {
+            handleFiles(e.target.files);
+        });
+
+        formatSelect.addEventListener('change', updateQualityVisibility);
+        qualitySlider.addEventListener('input', (e) => {
+            qualityValue.textContent = e.target.value + '%';
+        });
+        batchDownloadBtn.addEventListener('click', batchConvertAndDownload);
+
+        function updateQualityVisibility() {
+            const format = formatSelect.value;
+            if (format === 'png') {
+                qualityContainer.style.opacity = '0.3';
+                qualityContainer.style.pointerEvents = 'none';
+            } else {
+                qualityContainer.style.opacity = '1';
+                qualityContainer.style.pointerEvents = 'auto';
+            }
+        }
+
+        function handleFiles(fileList) {
+            const validFiles = Array.from(fileList).filter(file => {
+                const validTypes = ['image/png', 'image/jpeg', 'image/jpg', 'image/webp'];
+                return validTypes.includes(file.type);
+            });
+
+            if (validFiles.length === 0) {
+                showToast('Lütfen geçerli bir görsel dosyası yükleyin', 'error');
+                return;
+            }
+
+            const invalidCount = fileList.length - validFiles.length;
+            if (invalidCount > 0) {
+                showToast(`${invalidCount} dosya desteklenmeyen formatta atlandı`, 'warning');
+            }
+
+            validFiles.forEach(file => {
+                if (!files.find(f => f.name === file.name && f.size === file.size)) {
+                    files.push(file);
+                }
+            });
+
+            renderFiles();
+            showToast(`${validFiles.length} dosya yüklendi`, 'success');
+        }
+
+        function renderFiles() {
+            if (files.length === 0) {
+                settingsPanel.classList.add('hidden');
+                fileList.innerHTML = '';
+                emptyState.classList.remove('hidden');
+                return;
+            }
+
+            emptyState.classList.add('hidden');
+            settingsPanel.classList.remove('hidden');
+            
+            if (files.length > 1) {
+                batchActions.classList.remove('hidden');
+            } else {
+                batchActions.classList.add('hidden');
+            }
+
+            fileList.innerHTML = files.map((file, index) => {
+                const converted = convertedFiles.get(index);
+                const originalSize = formatBytes(file.size);
+                
+                return `
+                <div class="file-card bg-[#121a16] border border-[#1a2520] rounded-2xl p-5 relative" data-index="${index}">
+                    <div class="flex flex-col md:flex-row gap-5">
+                        <!-- Preview -->
+                        <div class="w-full md:w-48 h-36 bg-[#0e1310] rounded-xl overflow-hidden flex-shrink-0 border border-[#1a2520] relative group">
+                            <img src="${URL.createObjectURL(file)}" alt="${file.name}" class="preview-img w-full h-full object-cover" onload="URL.revokeObjectURL(this.src)">
+                            <div class="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center">
+                                <span class="text-xs text-white font-medium">${file.type.split('/')[1].toUpperCase()}</span>
+                            </div>
+                        </div>
+                        
+                        <!-- Info -->
+                        <div class="flex-1 min-w-0">
+                            <div class="flex items-start justify-between gap-3">
+                                <div class="min-w-0">
+                                    <h4 class="font-semibold text-white truncate" title="${file.name}">${file.name}</h4>
+                                    <p class="text-sm text-[#6b8a75] mt-0.5">Orijinal: ${originalSize} · ${file.type.split('/')[1].toUpperCase()}</p>
+                                </div>
+                                <button onclick="removeFile(${index})" class="text-[#4a6a52] hover:text-red-400 transition-colors p-1 flex-shrink-0" title="Kaldır">
+                                    <i class="fa-solid fa-xmark text-lg"></i>
+                                </button>
+                            </div>
+                            
+                            ${converted ? `
+                            <div class="mt-3 p-3 bg-[#0e1310] rounded-xl border border-[#1a2520]">
+                                <div class="flex items-center gap-3 flex-wrap">
+                                    <span class="text-sm text-[#6b8a75]">
+                                        <i class="fa-solid fa-check-circle text-[#1DB954] mr-1"></i>
+                                        Dönüştürüldü: ${formatBytes(converted.size)}
+                                    </span>
+                                    <span class="text-xs px-2 py-0.5 bg-[#1DB954]/10 text-[#1DB954] rounded-lg font-medium">
+                                        ${converted.format.toUpperCase()}
+                                    </span>
+                                    ${converted.saved > 0 ? `
+                                    <span class="text-xs px-2 py-0.5 bg-green-500/10 text-green-400 rounded-lg font-medium">
+                                        <i class="fa-solid fa-arrow-down mr-1"></i>${converted.saved}% küçüldü
+                                    </span>
+                                    ` : converted.saved < 0 ? `
+                                    <span class="text-xs px-2 py-0.5 bg-amber-500/10 text-amber-400 rounded-lg font-medium">
+                                        <i class="fa-solid fa-arrow-up mr-1"></i>${Math.abs(converted.saved)}% büyüdü
+                                    </span>
+                                    ` : ''}
+                                </div>
+                                <div class="mt-3 flex gap-2">
+                                    <a href="${converted.url}" download="${converted.filename}" class="btn-glow inline-flex items-center gap-2 px-4 py-2 bg-[#1DB954] text-[#0e1310] rounded-lg font-semibold text-sm">
+                                        <i class="fa-solid fa-download"></i>İndir
+                                    </a>
+                                    <button onclick="convertSingle(${index})" class="inline-flex items-center gap-2 px-4 py-2 bg-[#1a2520] border border-[#2a3a32] text-[#6b8a75] rounded-lg font-medium text-sm hover:text-white hover:border-[#1DB954] transition-all">
+                                        <i class="fa-solid fa-rotate"></i>Tekrar Dönüştür
+                                    </button>
+                                </div>
+                            </div>
+                            ` : `
+                            <div class="mt-4">
+                                <button onclick="convertSingle(${index})" class="btn-glow inline-flex items-center gap-2 px-5 py-2.5 bg-[#1DB954] text-[#0e1310] rounded-xl font-semibold">
+                                    <i class="fa-solid fa-wand-magic-sparkles"></i>Dönüştür
+                                </button>
+                            </div>
+                            `}
+                        </div>
+                    </div>
+                    
+                    <!-- Progress bar for processing -->
+                    <div class="progress-container hidden mt-4">
+                        <div class="h-1.5 bg-[#0e1310] rounded-full overflow-hidden">
+                            <div class="progress-bar h-full bg-[#1DB954] rounded-full" style="width: 0%"></div>
+                        </div>
+                        <p class="text-xs text-[#6b8a75] mt-1.5 processing-text">İşleniyor...</p>
+                    </div>
+                </div>
+                `;
+            }).join('');
+        }
+
+        function removeFile(index) {
+            const converted = convertedFiles.get(index);
+            if (converted && converted.url) {
+                URL.revokeObjectURL(converted.url);
+            }
+            convertedFiles.delete(index);
+            
+            // Rebuild convertedFiles map with updated indices
+            const newConverted = new Map();
+            convertedFiles.forEach((val, key) => {
+                if (key > index) {
+                    newConverted.set(key - 1, val);
+                } else if (key < index) {
+                    newConverted.set(key, val);
+                }
+            });
+            convertedFiles = newConverted;
+            
+            files.splice(index, 1);
+            renderFiles();
+            
+            if (files.length === 0) {
+                showToast('Tüm dosyalar kaldırıldı', 'info');
+            }
+        }
+
+        function convertSingle(index) {
+            const file = files[index];
+            const format = formatSelect.value;
+            const quality = parseInt(qualitySlider.value) / 100;
+            const card = document.querySelector(`[data-index="${index}"]`);
+            const progressContainer = card.querySelector('.progress-container');
+            const progressBar = card.querySelector('.progress-bar');
+            
+            // Show progress
+            progressContainer.classList.remove('hidden');
+            progressBar.style.width = '30%';
+            
+            convertImage(file, format, quality)
+                .then(result => {
+                    progressBar.style.width = '100%';
+                    
+                    const saved = Math.round((1 - result.blob.size / file.size) * 100);
+                    const extension = format === 'jpeg' ? 'jpg' : format;
+                    const filename = file.name.replace(/\.[^.]+$/, '') + '.' + extension;
+                    
+                    convertedFiles.set(index, {
+                        url: result.url,
+                        blob: result.blob,
+                        size: result.blob.size,
+                        format: format,
+                        saved: saved,
+                        filename: filename
+                    });
+                    
+                    setTimeout(() => {
+                        renderFiles();
+                        showToast(`${file.name} dönüştürüldü`, 'success');
+                    }, 300);
+                })
+                .catch(err => {
+                    progressContainer.classList.add('hidden');
+                    showToast(`${file.name} dönüştürülürken hata oluştu`, 'error');
+                    console.error(err);
+                });
+        }
+
+        async function convertImage(file, format, quality) {
+            return new Promise((resolve, reject) => {
+                const img = new Image();
+                const url = URL.createObjectURL(file);
+                
+                img.onload = () => {
+                    const canvas = document.createElement('canvas');
+                    canvas.width = img.width;
+                    canvas.height = img.height;
+                    const ctx = canvas.getContext('2d');
+                    
+                    // Fill white background for JPEG (no transparency)
+                    if (format === 'jpeg') {
+                        ctx.fillStyle = '#FFFFFF';
+                        ctx.fillRect(0, 0, canvas.width, canvas.height);
+                    }
+                    
+                    ctx.drawImage(img, 0, 0);
+                    URL.revokeObjectURL(url);
+                    
+                    let mimeType = `image/${format}`;
+                    if (format === 'jpeg') mimeType = 'image/jpeg';
+                    
+                    const options = format === 'png' ? {} : { quality: quality };
+                    
+                    canvas.toBlob((blob) => {
+                        if (blob) {
+                            resolve({
+                                blob: blob,
+                                url: URL.createObjectURL(blob)
+                            });
+                        } else {
+                            reject(new Error('Blob oluşturulamadı'));
+                        }
+                    }, mimeType, options.quality);
+                };
+                
+                img.onerror = () => {
+                    URL.revokeObjectURL(url);
+                    reject(new Error('Görsel yüklenemedi'));
+                };
+                
+                img.src = url;
+            });
+        }
+
+        async function batchConvertAndDownload() {
+            const format = formatSelect.value;
+            const quality = parseInt(qualitySlider.value) / 100;
+            const zip = new JSZip();
+            
+            // Show loading state
+            const originalText = batchDownloadBtn.innerHTML;
+            batchDownloadBtn.innerHTML = '<i class="fa-solid fa-circle-notch spinner"></i> Dönüştürülüyor...';
+            batchDownloadBtn.disabled = true;
+            
+            let successCount = 0;
+            let failCount = 0;
+            
+            for (let i = 0; i < files.length; i++) {
+                try {
+                    const result = await convertImage(files[i], format, quality);
+                    const extension = format === 'jpeg' ? 'jpg' : format;
+                    const filename = files[i].name.replace(/\.[^.]+$/, '') + '.' + extension;
+                    zip.file(filename, result.blob);
+                    
+                    // Update converted state
+                    const saved = Math.round((1 - result.blob.size / files[i].size) * 100);
+                    convertedFiles.set(i, {
+                        url: result.url,
+                        blob: result.blob,
+                        size: result.blob.size,
+                        format: format,
+                        saved: saved,
+                        filename: filename
+                    });
+                    
+                    successCount++;
+                } catch (err) {
+                    failCount++;
+                    console.error(`Error converting ${files[i].name}:`, err);
+                }
+            }
+            
+            if (successCount > 0) {
+                const zipBlob = await zip.generateAsync({ type: 'blob' });
+                const zipUrl = URL.createObjectURL(zipBlob);
+                const link = document.createElement('a');
+                link.href = zipUrl;
+                link.download = `fk-donustur-${Date.now()}.zip`;
+                link.click();
+                URL.revokeObjectURL(zipUrl);
+                
+                renderFiles();
+                showToast(`${successCount} dosya ZIP olarak indirildi`, 'success');
+            }
+            
+            if (failCount > 0) {
+                showToast(`${failCount} dosya dönüştürülemedi`, 'error');
+            }
+            
+            // Reset button
+            batchDownloadBtn.innerHTML = originalText;
+            batchDownloadBtn.disabled = false;
+        }
+
+        function formatBytes(bytes) {
+            if (bytes === 0) return '0 B';
+            const k = 1024;
+            const sizes = ['B', 'KB', 'MB', 'GB'];
+            const i = Math.floor(Math.log(bytes) / Math.log(k));
+            return parseFloat((bytes / Math.pow(k, i)).toFixed(2)) + ' ' + sizes[i];
+        }
+
+        function showToast(message, type = 'info') {
+            const toast = document.createElement('div');
+            
+            const icons = {
+                success: 'fa-circle-check',
+                error: 'fa-circle-xmark',
+                warning: 'fa-triangle-exclamation',
+                info: 'fa-circle-info'
+            };
+            
+            const colors = {
+                success: 'border-[#1DB954] text-[#1DB954]',
+                error: 'border-red-500 text-red-500',
+                warning: 'border-amber-500 text-amber-500',
+                info: 'border-blue-500 text-blue-500'
+            };
+            
+            toast.className = `toast-enter bg-[#121a16] border-l-4 ${colors[type]} rounded-xl p-4 shadow-xl flex items-center gap-3 min-w-[280px]`;
+            toast.innerHTML = `
+                <i class="fa-solid ${icons[type]} text-lg flex-shrink-0"></i>
+                <p class="text-sm text-white font-medium">${message}</p>
+            `;
+            
+            toastContainer.appendChild(toast);
+            
+            setTimeout(() => {
+                toast.classList.remove('toast-enter');
+                toast.classList.add('toast-exit');
+                setTimeout(() => toast.remove(), 300);
+            }, 4000);
+        }
+
+        // Prevent default drag behaviors on document
+        ['dragenter', 'dragover', 'dragleave', 'drop'].forEach(eventName => {
+            document.body.addEventListener(eventName, (e) => {
+                e.preventDefault();
+                e.stopPropagation();
+            });
+        });
+
+        // Initialize
+        updateQualityVisibility();
+    </script>
+</body>
+</html>

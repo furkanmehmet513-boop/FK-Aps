@@ -1,0 +1,756 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>FK Çoklu Fotoğraf Küçült</title>
+    
+    <!-- Google Fonts: Inter -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    
+    <!-- Font Awesome 6.4.0 -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    
+    <!-- JSZip Library -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+
+    <style>
+        :root {
+            --bg-color: #0e1310;
+            --card-bg: #18201b;
+            --accent-green: #1DB954;
+            --accent-green-hover: #1ed760;
+            --text-main: #ffffff;
+            --text-secondary: #a0a0a0;
+            --error-color: #e22134;
+            --border-color: #333333;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: var(--bg-color);
+            color: var(--text-main);
+            display: flex;
+            justify-content: center;
+            align-items: flex-start;
+            min-height: 100vh;
+            padding: 40px 20px;
+        }
+
+        .container {
+            background-color: var(--card-bg);
+            max-width: 600px;
+            width: 100%;
+            border-radius: 16px;
+            padding: 32px;
+            box-shadow: 0 8px 24px rgba(0, 0, 0, 0.5);
+        }
+
+        .header {
+            text-align: center;
+            margin-bottom: 24px;
+        }
+
+        .header i {
+            color: var(--accent-green);
+            font-size: 32px;
+            margin-bottom: 12px;
+        }
+
+        .header h1 {
+            font-size: 24px;
+            font-weight: 700;
+        }
+
+        /* Dropzone Styles */
+        .dropzone {
+            border: 2px dashed var(--text-secondary);
+            border-radius: 12px;
+            padding: 40px 20px;
+            text-align: center;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            background-color: rgba(255, 255, 255, 0.02);
+            margin-bottom: 24px;
+        }
+
+        .dropzone:hover, .dropzone.dragover {
+            border-color: var(--accent-green);
+            background-color: rgba(29, 185, 84, 0.05);
+        }
+
+        .dropzone i {
+            font-size: 40px;
+            color: var(--text-secondary);
+            margin-bottom: 16px;
+            transition: color 0.3s ease;
+        }
+
+        .dropzone:hover i, .dropzone.dragover i {
+            color: var(--accent-green);
+        }
+
+        .dropzone p {
+            color: var(--text-secondary);
+            font-size: 15px;
+            font-weight: 500;
+        }
+
+        .dropzone span {
+            display: block;
+            margin-top: 8px;
+            font-size: 13px;
+            opacity: 0.7;
+        }
+
+        /* File List Styles */
+        .file-list-container {
+            display: none;
+            margin-bottom: 24px;
+        }
+
+        .file-list-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 12px;
+            font-size: 14px;
+            color: var(--text-secondary);
+            font-weight: 600;
+        }
+
+        .file-list {
+            list-style: none;
+            max-height: 250px;
+            overflow-y: auto;
+            padding-right: 5px;
+        }
+
+        .file-list::-webkit-scrollbar {
+            width: 6px;
+        }
+        .file-list::-webkit-scrollbar-track {
+            background: var(--bg-color);
+            border-radius: 3px;
+        }
+        .file-list::-webkit-scrollbar-thumb {
+            background: #555;
+            border-radius: 3px;
+        }
+
+        .file-item {
+            display: flex;
+            align-items: center;
+            background-color: rgba(255, 255, 255, 0.05);
+            padding: 12px 16px;
+            border-radius: 8px;
+            margin-bottom: 8px;
+        }
+
+        .file-info {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+            margin-right: 12px;
+        }
+
+        .file-name {
+            font-size: 14px;
+            font-weight: 500;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            margin-bottom: 4px;
+        }
+
+        .file-size {
+            font-size: 12px;
+            color: var(--text-secondary);
+        }
+
+        .btn-remove {
+            background: transparent;
+            border: none;
+            color: var(--text-secondary);
+            cursor: pointer;
+            font-size: 16px;
+            padding: 5px;
+            transition: color 0.2s;
+        }
+
+        .btn-remove:hover {
+            color: var(--error-color);
+        }
+
+        /* Controls */
+        .controls-container {
+            display: none;
+            background-color: rgba(255, 255, 255, 0.03);
+            padding: 20px;
+            border-radius: 12px;
+            margin-bottom: 24px;
+        }
+
+        .quality-wrapper {
+            margin-bottom: 20px;
+        }
+
+        .quality-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 12px;
+            font-size: 14px;
+            font-weight: 500;
+        }
+
+        #qualityLabel {
+            color: var(--accent-green);
+            font-weight: 600;
+        }
+
+        /* Range Slider Styling */
+        input[type=range] {
+            -webkit-appearance: none;
+            width: 100%;
+            background: transparent;
+        }
+
+        input[type=range]:focus {
+            outline: none;
+        }
+
+        input[type=range]::-webkit-slider-runnable-track {
+            width: 100%;
+            height: 6px;
+            cursor: pointer;
+            background: var(--border-color);
+            border-radius: 3px;
+        }
+
+        input[type=range]::-webkit-slider-thumb {
+            height: 18px;
+            width: 18px;
+            border-radius: 50%;
+            background: var(--accent-green);
+            cursor: pointer;
+            -webkit-appearance: none;
+            margin-top: -6px;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.5);
+            transition: transform 0.1s;
+        }
+
+        input[type=range]::-webkit-slider-thumb:hover {
+            transform: scale(1.1);
+        }
+
+        /* Buttons */
+        .btn-main {
+            width: 100%;
+            background-color: var(--accent-green);
+            color: var(--bg-color);
+            border: none;
+            padding: 14px;
+            border-radius: 24px;
+            font-size: 16px;
+            font-weight: 700;
+            font-family: inherit;
+            cursor: pointer;
+            transition: background-color 0.2s, transform 0.1s;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .btn-main:hover:not(:disabled) {
+            background-color: var(--accent-green-hover);
+            transform: scale(1.02);
+        }
+
+        .btn-main:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        /* Results */
+        .result-container {
+            display: none;
+            background-color: rgba(29, 185, 84, 0.1);
+            border: 1px solid rgba(29, 185, 84, 0.3);
+            border-radius: 12px;
+            padding: 20px;
+            margin-top: 24px;
+            text-align: center;
+        }
+
+        .result-title {
+            color: var(--accent-green);
+            font-weight: 600;
+            margin-bottom: 12px;
+            font-size: 18px;
+        }
+
+        .result-stats {
+            display: flex;
+            justify-content: space-around;
+            margin-bottom: 20px;
+            font-size: 14px;
+        }
+
+        .stat-item {
+            display: flex;
+            flex-direction: column;
+            gap: 4px;
+        }
+
+        .stat-label {
+            color: var(--text-secondary);
+        }
+
+        .stat-value {
+            font-weight: 700;
+            font-size: 16px;
+        }
+
+        .stat-value.saved {
+            color: var(--accent-green);
+        }
+
+        /* Toasts */
+        #toastContainer {
+            position: fixed;
+            top: 20px;
+            left: 50%;
+            transform: translateX(-50%);
+            z-index: 1000;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            pointer-events: none;
+        }
+
+        .toast {
+            background-color: var(--card-bg);
+            color: var(--text-main);
+            padding: 14px 24px;
+            border-radius: 8px;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.5);
+            font-size: 14px;
+            font-weight: 500;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            animation: slideDown 0.3s ease forwards;
+            border-left: 4px solid var(--accent-green);
+        }
+
+        .toast.error {
+            border-left-color: var(--error-color);
+        }
+
+        @keyframes slideDown {
+            from { opacity: 0; transform: translateY(-20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .fadeOut {
+            animation: fadeOut 0.3s ease forwards;
+        }
+
+        @keyframes fadeOut {
+            from { opacity: 1; transform: translateY(0); }
+            to { opacity: 0; transform: translateY(-10px); }
+        }
+
+        @media (max-width: 480px) {
+            .container { padding: 20px; }
+            .dropzone { padding: 30px 15px; }
+            .result-stats { flex-direction: column; gap: 10px; }
+        }
+    </style>
+</head>
+<body>
+
+    <div id="toastContainer"></div>
+
+    <div class="container">
+        <div class="header">
+            <i class="fa-solid fa-images"></i>
+            <h1>FK Çoklu Fotoğraf Küçült</h1>
+        </div>
+
+        <input type="file" id="fileInput" multiple accept="image/*" style="display: none;">
+        
+        <div class="dropzone" id="dropzone">
+            <i class="fa-solid fa-cloud-arrow-up"></i>
+            <p>Fotoğrafları buraya sürükleyin veya seçmek için tıklayın</p>
+            <span>(Birden fazla seçim yapabilirsiniz)</span>
+        </div>
+
+        <div class="file-list-container" id="fileListContainer">
+            <div class="file-list-header">
+                <span>Seçilen Dosyalar (<span id="fileCount">0</span>)</span>
+                <span id="totalOriginalSize">0 KB</span>
+            </div>
+            <ul class="file-list" id="fileList">
+                <!-- File items will be injected here -->
+            </ul>
+        </div>
+
+        <div class="controls-container" id="controlsContainer">
+            <div class="quality-wrapper">
+                <div class="quality-header">
+                    <span>Sıkıştırma Kalitesi</span>
+                    <span id="qualityLabel">%70</span>
+                </div>
+                <input type="range" id="qualitySlider" min="10" max="100" value="70" step="1">
+            </div>
+
+            <button class="btn-main" id="compressBtn">
+                <i class="fa-solid fa-file-zipper"></i>
+                Tümünü Küçült ve ZIP İndir
+            </button>
+        </div>
+
+        <div class="result-container" id="resultContainer">
+            <div class="result-title">İşlem Tamamlandı!</div>
+            <div class="result-stats">
+                <div class="stat-item">
+                    <span class="stat-label">Orijinal Boyut</span>
+                    <span class="stat-value" id="resOriginalSize">0 MB</span>
+                </div>
+                <div class="stat-item">
+                    <span class="stat-label">Yeni Boyut</span>
+                    <span class="stat-value" id="resCompressedSize">0 MB</span>
+                </div>
+                <div class="stat-item">
+                    <span class="stat-label">Kazanç</span>
+                    <span class="stat-value saved" id="resSaved">%0</span>
+                </div>
+            </div>
+            <button class="btn-main" id="downloadZipBtn" style="background-color: var(--card-bg); border: 1px solid var(--accent-green); color: var(--text-main);">
+                <i class="fa-solid fa-download"></i>
+                ZIP Dosyasını Tekrar İndir
+            </button>
+        </div>
+    </div>
+
+    <script>
+        // DOM Elements
+        const dropzone = document.getElementById('dropzone');
+        const fileInput = document.getElementById('fileInput');
+        const fileListContainer = document.getElementById('fileListContainer');
+        const fileList = document.getElementById('fileList');
+        const fileCountSpan = document.getElementById('fileCount');
+        const totalOriginalSizeSpan = document.getElementById('totalOriginalSize');
+        const controlsContainer = document.getElementById('controlsContainer');
+        const qualitySlider = document.getElementById('qualitySlider');
+        const qualityLabel = document.getElementById('qualityLabel');
+        const compressBtn = document.getElementById('compressBtn');
+        const resultContainer = document.getElementById('resultContainer');
+        const resOriginalSize = document.getElementById('resOriginalSize');
+        const resCompressedSize = document.getElementById('resCompressedSize');
+        const resSaved = document.getElementById('resSaved');
+        const downloadZipBtn = document.getElementById('downloadZipBtn');
+        const toastContainer = document.getElementById('toastContainer');
+
+        // State
+        let selectedFiles = [];
+        let totalOriginalBytes = 0;
+        let generatedZipBlob = null;
+
+        // --- Helper Functions ---
+
+        function formatBytes(bytes) {
+            if (bytes === 0) return '0 Bayt';
+            const k = 1024;
+            const sizes = ['Bayt', 'KB', 'MB', 'GB'];
+            const i = Math.floor(Math.log(bytes) / Math.log(k));
+            return parseFloat((bytes / Math.pow(k, i)).toFixed(2)) + ' ' + sizes[i];
+        }
+
+        function showToast(message, isError = false) {
+            const toast = document.createElement('div');
+            toast.className = `toast ${isError ? 'error' : ''}`;
+            
+            const icon = document.createElement('i');
+            icon.className = isError ? 'fa-solid fa-circle-exclamation' : 'fa-solid fa-circle-check';
+            icon.style.color = isError ? 'var(--error-color)' : 'var(--accent-green)';
+            
+            const text = document.createElement('span');
+            text.textContent = message;
+
+            toast.appendChild(icon);
+            toast.appendChild(text);
+            toastContainer.appendChild(toast);
+
+            setTimeout(() => {
+                toast.classList.add('fadeOut');
+                setTimeout(() => toast.remove(), 300);
+            }, 3000);
+        }
+
+        function getUniqueFilename(originalName, existingNames) {
+            const lastDotIndex = originalName.lastIndexOf('.');
+            let baseName = lastDotIndex !== -1 ? originalName.substring(0, lastDotIndex) : originalName;
+            const ext = '.jpg'; // Always export as jpg
+            let newName = baseName + ext;
+            let counter = 1;
+
+            while (existingNames.has(newName)) {
+                newName = `${baseName} (${counter})${ext}`;
+                counter++;
+            }
+
+            existingNames.add(newName);
+            return newName;
+        }
+
+        // --- Core Logic ---
+
+        function updateUI() {
+            fileList.innerHTML = '';
+            totalOriginalBytes = 0;
+
+            if (selectedFiles.length === 0) {
+                fileListContainer.style.display = 'none';
+                controlsContainer.style.display = 'none';
+                resultContainer.style.display = 'none';
+                return;
+            }
+
+            selectedFiles.forEach((file, index) => {
+                totalOriginalBytes += file.size;
+
+                const li = document.createElement('li');
+                li.className = 'file-item';
+
+                const infoDiv = document.createElement('div');
+                infoDiv.className = 'file-info';
+
+                const nameSpan = document.createElement('span');
+                nameSpan.className = 'file-name';
+                nameSpan.textContent = file.name;
+                nameSpan.title = file.name;
+
+                const sizeSpan = document.createElement('span');
+                sizeSpan.className = 'file-size';
+                sizeSpan.textContent = formatBytes(file.size);
+
+                infoDiv.appendChild(nameSpan);
+                infoDiv.appendChild(sizeSpan);
+
+                const removeBtn = document.createElement('button');
+                removeBtn.className = 'btn-remove';
+                removeBtn.innerHTML = '<i class="fa-solid fa-xmark"></i>';
+                removeBtn.title = "Kaldır";
+                removeBtn.onclick = () => removeFile(index);
+
+                li.appendChild(infoDiv);
+                li.appendChild(removeBtn);
+                fileList.appendChild(li);
+            });
+
+            fileCountSpan.textContent = selectedFiles.length;
+            totalOriginalSizeSpan.textContent = formatBytes(totalOriginalBytes);
+            
+            fileListContainer.style.display = 'block';
+            controlsContainer.style.display = 'block';
+            resultContainer.style.display = 'none';
+        }
+
+        function handleFiles(filesArray) {
+            let addedCount = 0;
+            for (let i = 0; i < filesArray.length; i++) {
+                const file = filesArray[i];
+                if (file.type.startsWith('image/')) {
+                    selectedFiles.push(file);
+                    addedCount++;
+                } else {
+                    showToast(`Geçersiz dosya atlandı: ${file.name}`, true);
+                }
+            }
+
+            if (addedCount > 0) {
+                updateUI();
+                // Scroll to list if added via drag/drop
+                setTimeout(() => {
+                    fileListContainer.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+                }, 100);
+            }
+        }
+
+        function removeFile(index) {
+            selectedFiles.splice(index, 1);
+            updateUI();
+        }
+
+        function compressSingleImage(file, quality) {
+            return new Promise((resolve, reject) => {
+                const reader = new FileReader();
+                reader.readAsDataURL(file);
+                
+                reader.onload = (event) => {
+                    const img = new Image();
+                    img.src = event.target.result;
+                    
+                    img.onload = () => {
+                        const canvas = document.createElement('canvas');
+                        canvas.width = img.width;
+                        canvas.height = img.height;
+                        const ctx = canvas.getContext('2d');
+                        
+                        // Draw image (this strips metadata and prepares for re-encoding)
+                        ctx.drawImage(img, 0, 0);
+                        
+                        canvas.toBlob((blob) => {
+                            if (blob) {
+                                resolve(blob);
+                            } else {
+                                reject(new Error("Canvas toBlob başarısız oldu."));
+                            }
+                        }, 'image/jpeg', quality);
+                    };
+                    
+                    img.onerror = () => reject(new Error("Görüntü yüklenemedi."));
+                };
+                
+                reader.onerror = () => reject(new Error("Dosya okunamadı."));
+            });
+        }
+
+        async function processImages() {
+            if (selectedFiles.length === 0) {
+                showToast("Sıkıştırılacak geçerli fotoğraf bulunamadı.", true);
+                return;
+            }
+
+            // Update UI to loading state
+            compressBtn.disabled = true;
+            compressBtn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> İşleniyor...';
+            resultContainer.style.display = 'none';
+            
+            const qualityValue = parseInt(qualitySlider.value) / 100;
+            const zip = new JSZip();
+            const existingNames = new Set();
+            let totalCompressedBytes = 0;
+            let successCount = 0;
+
+            try {
+                for (let i = 0; i < selectedFiles.length; i++) {
+                    const file = selectedFiles[i];
+                    try {
+                        const compressedBlob = await compressSingleImage(file, qualityValue);
+                        const uniqueName = getUniqueFilename(file.name, existingNames);
+                        zip.file(uniqueName, compressedBlob);
+                        totalCompressedBytes += compressedBlob.size;
+                        successCount++;
+                    } catch (err) {
+                        console.error(err);
+                        showToast(`Sıkıştırma hatası: ${file.name}`, true);
+                    }
+                }
+
+                if (successCount === 0) {
+                    throw new Error("Hiçbir fotoğraf sıkıştırılamadı.");
+                }
+
+                compressBtn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> ZIP Oluşturuluyor...';
+                
+                generatedZipBlob = await zip.generateAsync({ type: "blob" });
+                
+                // Show Results
+                resOriginalSize.textContent = formatBytes(totalOriginalBytes);
+                resCompressedSize.textContent = formatBytes(totalCompressedBytes);
+                
+                let savedPercent = 0;
+                if (totalOriginalBytes > 0 && totalOriginalBytes > totalCompressedBytes) {
+                    savedPercent = Math.round(((totalOriginalBytes - totalCompressedBytes) / totalOriginalBytes) * 100);
+                }
+                resSaved.textContent = `%${savedPercent}`;
+                
+                resultContainer.style.display = 'block';
+                showToast(`${successCount} fotoğraf başarıyla sıkıştırıldı!`);
+
+                // Auto Trigger Download
+                triggerDownload();
+
+            } catch (error) {
+                console.error(error);
+                showToast(error.message, true);
+            } finally {
+                // Reset Button
+                compressBtn.disabled = false;
+                compressBtn.innerHTML = '<i class="fa-solid fa-file-zipper"></i> Tümünü Küçült ve ZIP İndir';
+            }
+        }
+
+        function triggerDownload() {
+            if (!generatedZipBlob) return;
+            const url = URL.createObjectURL(generatedZipBlob);
+            const a = document.createElement('a');
+            a.style.display = 'none';
+            a.href = url;
+            a.download = 'kucultulmus_fotograflar.zip';
+            document.body.appendChild(a);
+            a.click();
+            setTimeout(() => {
+                document.body.removeChild(a);
+                URL.revokeObjectURL(url);
+            }, 100);
+        }
+
+        // --- Event Listeners ---
+
+        // Dropzone interactions
+        dropzone.addEventListener('click', () => fileInput.click());
+
+        dropzone.addEventListener('dragover', (e) => {
+            e.preventDefault();
+            dropzone.classList.add('dragover');
+        });
+
+        dropzone.addEventListener('dragleave', () => {
+            dropzone.classList.remove('dragover');
+        });
+
+        dropzone.addEventListener('drop', (e) => {
+            e.preventDefault();
+            dropzone.classList.remove('dragover');
+            if (e.dataTransfer.files && e.dataTransfer.files.length > 0) {
+                handleFiles(e.dataTransfer.files);
+            }
+        });
+
+        // File Input change
+        fileInput.addEventListener('change', (e) => {
+            if (e.target.files && e.target.files.length > 0) {
+                handleFiles(e.target.files);
+                // Reset input value so same files can be selected again if removed
+                fileInput.value = ''; 
+            }
+        });
+
+        // Quality Slider
+        qualitySlider.addEventListener('input', (e) => {
+            qualityLabel.textContent = `%${e.target.value}`;
+        });
+
+        // Action Buttons
+        compressBtn.addEventListener('click', processImages);
+        downloadZipBtn.addEventListener('click', triggerDownload);
+
+    </script>
+</body>
+</html>

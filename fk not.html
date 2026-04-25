@@ -1,0 +1,1151 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>FK Not</title>
+  <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+  <style type="text/tailwindcss">
+    @theme {
+      --font-sans: 'Inter', sans-serif;
+      --color-bg-primary: #0e1310;
+      --color-bg-secondary: #141b17;
+      --color-bg-tertiary: #1a221d;
+      --color-bg-elevated: #1e2822;
+      --color-bg-hover: #242f28;
+      --color-accent: #1DB954;
+      --color-accent-dim: #169c45;
+      --color-accent-glow: rgba(29, 185, 84, 0.15);
+      --color-text-primary: #e8ede9;
+      --color-text-secondary: #9ba8a0;
+      --color-text-tertiary: #5c6b62;
+      --color-border: #1e2822;
+      --color-border-light: #2a3530;
+    }
+  </style>
+  <style>
+    html, body {
+      font-family: 'Inter', sans-serif;
+      background-color: #0e1310;
+      color: #e8ede9;
+      height: 100%;
+      overflow: hidden;
+    }
+
+    /* Custom scrollbar */
+    ::-webkit-scrollbar { width: 5px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: #2a3530; border-radius: 10px; }
+    ::-webkit-scrollbar-thumb:hover { background: #3a4540; }
+
+    /* Editor */
+    #editor {
+      outline: none;
+      min-height: 100%;
+      line-height: 1.75;
+      caret-color: #1DB954;
+    }
+    #editor:empty::before {
+      content: 'Notunuzu buraya yazmaya başlayın...';
+      color: #5c6b62;
+      pointer-events: none;
+      display: block;
+    }
+    #editor p { margin-bottom: 0.75rem; }
+    #editor h1, #editor h2, #editor h3 { margin-bottom: 0.75rem; font-weight: 600; }
+    #editor h1 { font-size: 1.75rem; }
+    #editor h2 { font-size: 1.4rem; }
+    #editor h3 { font-size: 1.15rem; }
+    #editor ul, #editor ol { margin-bottom: 0.75rem; padding-left: 1.5rem; }
+    #editor li { margin-bottom: 0.35rem; }
+    #editor img {
+      max-width: 100%;
+      border-radius: 10px;
+      margin: 1rem 0;
+      display: block;
+    }
+    #editor video {
+      max-width: 100%;
+      border-radius: 10px;
+      margin: 1rem 0;
+      display: block;
+    }
+    #editor blockquote {
+      border-left: 3px solid #1DB954;
+      padding-left: 1rem;
+      margin: 1rem 0;
+      color: #9ba8a0;
+      font-style: italic;
+    }
+    #editor a { color: #1DB954; text-decoration: underline; text-underline-offset: 3px; }
+    #editor pre {
+      background: #141b17;
+      padding: 1rem;
+      border-radius: 8px;
+      font-family: 'SF Mono', 'Fira Code', monospace;
+      font-size: 0.85rem;
+      overflow-x: auto;
+      margin: 1rem 0;
+    }
+    #editor code {
+      background: #141b17;
+      padding: 0.15rem 0.4rem;
+      border-radius: 4px;
+      font-family: 'SF Mono', 'Fira Code', monospace;
+      font-size: 0.85em;
+    }
+    #editor hr {
+      border: none;
+      border-top: 1px solid #2a3530;
+      margin: 1.5rem 0;
+    }
+    #editor table {
+      width: 100%;
+      border-collapse: collapse;
+      margin: 1rem 0;
+    }
+    #editor th, #editor td {
+      border: 1px solid #2a3530;
+      padding: 0.5rem;
+      text-align: left;
+    }
+    #editor th {
+      background: #141b17;
+      font-weight: 600;
+    }
+
+    /* Toolbar button states */
+    .tool-btn {
+      transition: all 0.18s ease;
+    }
+    .tool-btn:hover {
+      background: #242f28;
+      color: #e8ede9;
+    }
+    .tool-btn.active {
+      background: rgba(29, 185, 84, 0.12);
+      color: #1DB954;
+    }
+
+    /* Note item in sidebar */
+    .note-item {
+      transition: all 0.18s ease;
+    }
+    .note-item:hover {
+      background: #1e2822;
+    }
+    .note-item.active {
+      background: rgba(29, 185, 84, 0.08);
+      border-left: 2px solid #1DB954;
+    }
+
+    /* Animations */
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(6px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    @keyframes slideIn {
+      from { opacity: 0; transform: translateX(-12px); }
+      to { opacity: 1; transform: translateX(0); }
+    }
+    @keyframes pulseSave {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.4; }
+    }
+    @keyframes toastIn {
+      from { opacity: 0; transform: translateY(16px) scale(0.95); }
+      to { opacity: 1; transform: translateY(0) scale(1); }
+    }
+    @keyframes toastOut {
+      from { opacity: 1; transform: translateY(0) scale(1); }
+      to { opacity: 0; transform: translateY(8px) scale(0.95); }
+    }
+    .anim-fade-in { animation: fadeIn 0.35s ease forwards; }
+    .anim-slide-in { animation: slideIn 0.3s ease forwards; }
+    .anim-save { animation: pulseSave 0.6s ease; }
+    .toast-in { animation: toastIn 0.3s cubic-bezier(0.16, 1, 0.3, 1) forwards; }
+    .toast-out { animation: toastOut 0.25s ease forwards; }
+
+    /* Modal */
+    .modal-overlay {
+      background: rgba(0, 0, 0, 0.65);
+      backdrop-filter: blur(4px);
+    }
+
+    /* Color swatch */
+    .color-swatch {
+      transition: transform 0.15s ease, box-shadow 0.15s ease;
+    }
+    .color-swatch:hover {
+      transform: scale(1.15);
+    }
+    .color-swatch.selected {
+      box-shadow: 0 0 0 2px #1DB954, 0 0 0 4px #0e1310;
+    }
+
+    /* Sidebar collapse on mobile */
+    @media (max-width: 768px) {
+      .sidebar { position: fixed; z-index: 50; transform: translateX(-100%); transition: transform 0.3s ease; }
+      .sidebar.open { transform: translateX(0); }
+      .sidebar-overlay { display: none; }
+      .sidebar-overlay.show { display: block; }
+    }
+
+    /* Focus ring */
+    .focus-ring:focus {
+      outline: none;
+      box-shadow: 0 0 0 2px rgba(29, 185, 84, 0.3);
+    }
+
+    /* Title input */
+    #noteTitle {
+      background: transparent;
+      border: none;
+      outline: none;
+      width: 100%;
+      font-weight: 600;
+      color: #e8ede9;
+    }
+    #noteTitle::placeholder { color: #5c6b62; }
+
+    /* Search input */
+    .search-input {
+      background: #141b17;
+      border: 1px solid #1e2822;
+      transition: all 0.2s ease;
+    }
+    .search-input:focus {
+      border-color: rgba(29, 185, 84, 0.4);
+      background: #1a221d;
+    }
+
+    /* Status dot */
+    .status-dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: #1DB954;
+      transition: all 0.3s ease;
+    }
+    .status-dot.unsaved {
+      background: #e8a838;
+    }
+
+    /* Empty state */
+    .empty-state-icon {
+      width: 80px;
+      height: 80px;
+      border-radius: 24px;
+      background: #1a221d;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+  </style>
+</head>
+<body class="bg-bg-primary text-text-primary h-screen flex overflow-hidden">
+
+  <!-- Mobile sidebar overlay -->
+  <div id="sidebarOverlay" class="sidebar-overlay fixed inset-0 bg-black/60 z-40 hidden md:hidden" onclick="toggleSidebar()"></div>
+
+  <!-- Sidebar -->
+  <aside id="sidebar" class="sidebar w-72 bg-bg-secondary border-r border-border flex flex-col flex-shrink-0">
+    <!-- Sidebar header -->
+    <div class="p-4 border-b border-border">
+      <div class="flex items-center gap-3 mb-4">
+        <div class="w-9 h-9 rounded-xl bg-accent/10 flex items-center justify-center flex-shrink-0">
+          <i class="fa-solid fa-feather text-accent text-sm"></i>
+        </div>
+        <div>
+          <h1 class="text-base font-semibold tracking-tight">FK Not</h1>
+          <p class="text-[11px] text-text-tertiary">Not Defteriniz</p>
+        </div>
+      </div>
+      <button onclick="createNewNote()" class="w-full py-2.5 px-3 bg-accent hover:bg-accent-dim text-white text-sm font-medium rounded-xl transition-all duration-200 flex items-center justify-center gap-2 focus-ring">
+        <i class="fa-solid fa-plus text-xs"></i>
+        Yeni Not
+      </button>
+    </div>
+
+    <!-- Search -->
+    <div class="px-4 pt-3 pb-2">
+      <div class="relative">
+        <i class="fa-solid fa-magnifying-glass absolute left-3 top-1/2 -translate-y-1/2 text-text-tertiary text-xs"></i>
+        <input type="text" id="searchInput" placeholder="Notlarda ara..." oninput="filterNotes()"
+          class="search-input w-full pl-9 pr-3 py-2 rounded-xl text-sm text-text-primary placeholder-text-tertiary focus-ring">
+      </div>
+    </div>
+
+    <!-- Notes list -->
+    <div id="notesList" class="flex-1 overflow-y-auto px-3 py-2 space-y-1">
+      <!-- Populated by JS -->
+    </div>
+
+    <!-- Sidebar footer -->
+    <div class="p-4 border-t border-border">
+      <div class="flex items-center justify-between text-[11px] text-text-tertiary">
+        <span id="totalNotesCount">0 not</span>
+        <span>v1.0</span>
+      </div>
+    </div>
+  </aside>
+
+  <!-- Main content -->
+  <main class="flex-1 flex flex-col min-w-0 relative">
+    <!-- Top bar -->
+    <header class="h-14 border-b border-border flex items-center justify-between px-4 flex-shrink-0 bg-bg-primary/80 backdrop-blur-sm z-10">
+      <div class="flex items-center gap-3">
+        <button onclick="toggleSidebar()" class="md:hidden w-8 h-8 rounded-lg hover:bg-bg-elevated flex items-center justify-center transition-colors">
+          <i class="fa-solid fa-bars text-text-secondary text-sm"></i>
+        </button>
+        <div class="flex items-center gap-2">
+          <div id="saveStatusDot" class="status-dot"></div>
+          <span id="saveStatusText" class="text-xs text-text-tertiary">Kaydedildi</span>
+        </div>
+      </div>
+      <div class="flex items-center gap-1.5">
+        <button onclick="exportNote()" class="tool-btn w-8 h-8 rounded-lg flex items-center justify-center text-text-tertiary" title="Dışa Aktar">
+          <i class="fa-solid fa-download text-xs"></i>
+        </button>
+        <button onclick="duplicateNote()" class="tool-btn w-8 h-8 rounded-lg flex items-center justify-center text-text-tertiary" title="Kopyala">
+          <i class="fa-regular fa-copy text-xs"></i>
+        </button>
+        <button onclick="confirmDeleteNote()" class="tool-btn w-8 h-8 rounded-lg flex items-center justify-center text-text-tertiary hover:!text-red-400" title="Notu Sil">
+          <i class="fa-regular fa-trash-can text-xs"></i>
+        </button>
+      </div>
+    </header>
+
+    <!-- Toolbar -->
+    <div class="px-4 py-2.5 border-b border-border flex items-center gap-1 flex-wrap flex-shrink-0 bg-bg-primary/50">
+      <!-- Text formatting -->
+      <button onclick="execCmd('bold')" class="tool-btn w-8 h-8 rounded-lg flex items-center justify-center text-text-secondary" title="Kalın" data-cmd="bold">
+        <i class="fa-solid fa-bold text-xs"></i>
+      </button>
+      <button onclick="execCmd('italic')" class="tool-btn w-8 h-8 rounded-lg flex items-center justify-center text-text-secondary" title="İtalik" data-cmd="italic">
+        <i class="fa-solid fa-italic text-xs"></i>
+      </button>
+      <button onclick="execCmd('underline')" class="tool-btn w-8 h-8 rounded-lg flex items-center justify-center text-text-secondary" title="Altı Çizili" data-cmd="underline">
+        <i class="fa-solid fa-underline text-xs"></i>
+      </button>
+      <button onclick="execCmd('strikeThrough')" class="tool-btn w-8 h-8 rounded-lg flex items-center justify-center text-text-secondary" title="Üstü Çizili" data-cmd="strikeThrough">
+        <i class="fa-solid fa-strikethrough text-xs"></i>
+      </button>
+
+      <div class="w-px h-5 bg-border mx-1"></div>
+
+      <!-- Headings -->
+      <button onclick="execCmd('formatBlock', 'H1')" class="tool-btn w-8 h-8 rounded-lg flex items-center justify-center text-text-secondary" title="Başlık 1" data-cmd="formatBlock" data-val="h1">
+        <i class="fa-solid fa-heading text-xs"></i><span class="text-[9px] ml-0.5 -mt-1.5">1</span>
+      </button>
+      <button onclick="execCmd('formatBlock', 'H2')" class="tool-btn w-8 h-8 rounded-lg flex items-center justify-center text-text-secondary" title="Başlık 2" data-cmd="formatBlock" data-val="h2">
+        <i class="fa-solid fa-heading text-xs"></i><span class="text-[9px] ml-0.5 -mt-1.5">2</span>
+      </button>
+      <button onclick="execCmd('formatBlock', 'H3')" class="tool-btn w-8 h-8 rounded-lg flex items-center justify-center text-text-secondary" title="Başlık 3" data-cmd="formatBlock" data-val="h3">
+        <i class="fa-solid fa-heading text-xs"></i><span class="text-[9px] ml-0.5 -mt-1.5">3</span>
+      </button>
+
+      <div class="w-px h-5 bg-border mx-1"></div>
+
+      <!-- Lists -->
+      <button onclick="execCmd('insertUnorderedList')" class="tool-btn w-8 h-8 rounded-lg flex items-center justify-center text-text-secondary" title="Madde Listesi" data-cmd="insertUnorderedList">
+        <i class="fa-solid fa-list-ul text-xs"></i>
+      </button>
+      <button onclick="execCmd('insertOrderedList')" class="tool-btn w-8 h-8 rounded-lg flex items-center justify-center text-text-secondary" title="Numaralı Liste" data-cmd="insertOrderedList">
+        <i class="fa-solid fa-list-ol text-xs"></i>
+      </button>
+
+      <div class="w-px h-5 bg-border mx-1"></div>
+
+      <!-- Alignment -->
+      <button onclick="execCmd('justifyLeft')" class="tool-btn w-8 h-8 rounded-lg flex items-center justify-center text-text-secondary" title="Sola Hizala" data-cmd="justifyLeft">
+        <i class="fa-solid fa-align-left text-xs"></i>
+      </button>
+      <button onclick="execCmd('justifyCenter')" class="tool-btn w-8 h-8 rounded-lg flex items-center justify-center text-text-secondary" title="Ortala" data-cmd="justifyCenter">
+        <i class="fa-solid fa-align-center text-xs"></i>
+      </button>
+      <button onclick="execCmd('justifyRight')" class="tool-btn w-8 h-8 rounded-lg flex items-center justify-center text-text-secondary" title="Sağa Hizala" data-cmd="justifyRight">
+        <i class="fa-solid fa-align-right text-xs"></i>
+      </button>
+
+      <div class="w-px h-5 bg-border mx-1"></div>
+
+      <!-- Media -->
+      <button onclick="document.getElementById('imageInput').click()" class="tool-btn w-8 h-8 rounded-lg flex items-center justify-center text-text-secondary" title="Resim Ekle">
+        <i class="fa-regular fa-image text-xs"></i>
+      </button>
+      <button onclick="document.getElementById('videoInput').click()" class="tool-btn w-8 h-8 rounded-lg flex items-center justify-center text-text-secondary" title="Video Ekle">
+        <i class="fa-solid fa-film text-xs"></i>
+      </button>
+      <button onclick="insertLink()" class="tool-btn w-8 h-8 rounded-lg flex items-center justify-center text-text-secondary" title="Bağlantı Ekle">
+        <i class="fa-solid fa-link text-xs"></i>
+      </button>
+      <button onclick="execCmd('removeFormat')" class="tool-btn w-8 h-8 rounded-lg flex items-center justify-center text-text-secondary" title="Biçimlendirmeyi Kaldır">
+        <i class="fa-solid fa-eraser text-xs"></i>
+      </button>
+
+      <div class="w-px h-5 bg-border mx-1"></div>
+
+      <!-- Background color -->
+      <div class="flex items-center gap-1">
+        <button onclick="changeBgColor('#0e1310')" class="color-swatch w-5 h-5 rounded-full bg-[#0e1310] border border-border-light selected" data-color="#0e1310" title="Varsayılan Koyu"></button>
+        <button onclick="changeBgColor('#0a1628')" class="color-swatch w-5 h-5 rounded-full bg-[#0a1628] border border-border-light" data-color="#0a1628" title="Koyu Mavi"></button>
+        <button onclick="changeBgColor('#1a0a28')" class="color-swatch w-5 h-5 rounded-full bg-[#1a0a28] border border-border-light" data-color="#1a0a28" title="Koyu Mor"></button>
+        <button onclick="changeBgColor('#280a0a')" class="color-swatch w-5 h-5 rounded-full bg-[#280a0a] border border-border-light" data-color="#280a0a" title="Koyu Kırmızı"></button>
+        <button onclick="changeBgColor('#0a280a')" class="color-swatch w-5 h-5 rounded-full bg-[#0a280a] border border-border-light" data-color="#0a280a" title="Koyu Yeşil"></button>
+        <button onclick="changeBgColor('#1a1a1a')" class="color-swatch w-5 h-5 rounded-full bg-[#1a1a1a] border border-border-light" data-color="#1a1a1a" title="Koyu Gri"></button>
+      </div>
+
+      <div class="flex-1"></div>
+
+      <!-- Save & Clear -->
+      <button onclick="saveCurrentNote()" class="tool-btn px-3 h-8 rounded-lg flex items-center gap-1.5 text-text-secondary hover:!text-accent" title="Kaydet (Ctrl+S)">
+        <i class="fa-regular fa-floppy-disk text-xs"></i>
+        <span class="text-xs font-medium hidden sm:inline">Kaydet</span>
+      </button>
+      <button onclick="confirmClearAll()" class="tool-btn px-3 h-8 rounded-lg flex items-center gap-1.5 text-text-secondary hover:!text-red-400" title="Tümünü Sil">
+        <i class="fa-solid fa-trash-can text-xs"></i>
+        <span class="text-xs font-medium hidden sm:inline">Tümünü Sil</span>
+      </button>
+    </div>
+
+    <!-- Editor area -->
+    <div class="flex-1 overflow-y-auto relative">
+      <div class="max-w-3xl mx-auto px-6 py-6">
+        <!-- Note title -->
+        <input type="text" id="noteTitle" placeholder="Başlıksız Not" autocomplete="off"
+          class="text-2xl sm:text-3xl mb-4 focus-ring rounded-lg px-1 -ml-1">
+
+        <!-- Editor -->
+        <div id="editor" contenteditable="true" spellcheck="false"
+          class="text-[15px] sm:text-base text-text-primary min-h-[300px] pb-20"
+          oninput="onEditorInput()" onkeydown="onEditorKeydown(event)" onmouseup="updateToolbarStates()" onkeyup="updateToolbarStates()"></div>
+      </div>
+    </div>
+
+    <!-- Bottom bar -->
+    <div class="h-9 border-t border-border flex items-center justify-between px-4 flex-shrink-0 bg-bg-primary/80 backdrop-blur-sm text-[11px] text-text-tertiary">
+      <div class="flex items-center gap-4">
+        <span id="wordCount">0 kelime</span>
+        <span id="charCount">0 karakter</span>
+        <span id="readingTime" class="hidden sm:inline">~0 dk okuma</span>
+      </div>
+      <div class="flex items-center gap-3">
+        <span id="lastSaved" class="hidden sm:inline"></span>
+        <span id="autoSaveIndicator" class="text-accent opacity-0 transition-opacity duration-300">Otomatik kaydediliyor...</span>
+      </div>
+    </div>
+  </main>
+
+  <!-- Hidden file inputs -->
+  <input type="file" id="imageInput" accept="image/*" multiple style="display:none" onchange="handleImageUpload(event)">
+  <input type="file" id="videoInput" accept="video/*" multiple style="display:none" onchange="handleVideoUpload(event)">
+
+  <!-- Toast container -->
+  <div id="toastContainer" class="fixed bottom-16 right-4 z-50 flex flex-col gap-2 pointer-events-none"></div>
+
+  <!-- Confirmation Modal -->
+  <div id="confirmModal" class="modal-overlay fixed inset-0 z-50 hidden items-center justify-center p-4">
+    <div class="bg-bg-secondary border border-border rounded-2xl p-6 max-w-sm w-full shadow-2xl anim-fade-in">
+      <div class="flex items-center gap-3 mb-4">
+        <div class="w-10 h-10 rounded-xl bg-red-500/10 flex items-center justify-center flex-shrink-0">
+          <i class="fa-solid fa-triangle-exclamation text-red-400 text-sm"></i>
+        </div>
+        <div>
+          <h3 id="modalTitle" class="text-sm font-semibold">Onay</h3>
+          <p id="modalMessage" class="text-xs text-text-tertiary mt-0.5">Emin misiniz?</p>
+        </div>
+      </div>
+      <div class="flex gap-2 justify-end">
+        <button onclick="closeModal()" class="px-4 py-2 rounded-xl text-xs font-medium text-text-secondary hover:bg-bg-elevated transition-colors">İptal</button>
+        <button id="modalConfirmBtn" class="px-4 py-2 rounded-xl text-xs font-medium bg-red-500/10 text-red-400 hover:bg-red-500/20 transition-colors">Sil</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // ===================== STATE =====================
+    const STORAGE_KEY = 'fknot_notes_v2';
+    const SETTINGS_KEY = 'fknot_settings_v2';
+    let notes = [];
+    let currentNoteId = null;
+    let keystrokeCount = 0;
+    let isDirty = false;
+    let saveTimeout = null;
+    let modalCallback = null;
+
+    const bgColors = {
+      '#0e1310': 'Varsayılan Koyu',
+      '#0a1628': 'Koyu Mavi',
+      '#1a0a28': 'Koyu Mor',
+      '#280a0a': 'Koyu Kırmızı',
+      '#0a280a': 'Koyu Yeşil',
+      '#1a1a1a': 'Koyu Gri'
+    };
+
+    // ===================== INIT =====================
+    document.addEventListener('DOMContentLoaded', () => {
+      loadNotes();
+      loadSettings();
+
+      if (notes.length === 0) {
+        createNewNote();
+      } else {
+        const lastNote = notes[0];
+        loadNote(lastNote.id);
+      }
+
+      // Keyboard shortcuts
+      document.addEventListener('keydown', (e) => {
+        if (e.ctrlKey || e.metaKey) {
+          if (e.key === 's') {
+            e.preventDefault();
+            saveCurrentNote();
+          }
+          if (e.key === 'n') {
+            e.preventDefault();
+            createNewNote();
+          }
+          if (e.key === 'b') {
+            e.preventDefault();
+            execCmd('bold');
+          }
+          if (e.key === 'i') {
+            e.preventDefault();
+            execCmd('italic');
+          }
+          if (e.key === 'u') {
+            e.preventDefault();
+            execCmd('underline');
+          }
+          if (e.key === 'k') {
+            e.preventDefault();
+            insertLink();
+          }
+        }
+      });
+
+      // Focus editor on load
+      setTimeout(() => {
+        document.getElementById('editor').focus();
+      }, 100);
+    });
+
+    // ===================== NOTES CRUD =====================
+    function loadNotes() {
+      try {
+        const stored = localStorage.getItem(STORAGE_KEY);
+        if (stored) {
+          notes = JSON.parse(stored);
+        }
+      } catch (e) {
+        notes = [];
+      }
+    }
+
+    function saveNotesToStorage() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(notes));
+      } catch (e) {
+        showToast('Depolama alanı dolu! Bazı notlar kaydedilemedi.', 'error');
+      }
+    }
+
+    function createNewNote() {
+      const note = {
+        id: Date.now().toString(36) + Math.random().toString(36).substr(2, 5),
+        title: '',
+        content: '',
+        bgColor: '#0e1310',
+        createdAt: new Date().toISOString(),
+        updatedAt: new Date().toISOString()
+      };
+      notes.unshift(note);
+      saveNotesToStorage();
+      loadNote(note.id);
+      renderNotesList();
+      showToast('Yeni not oluşturuldu', 'success');
+
+      // Close mobile sidebar
+      if (window.innerWidth < 768) {
+        toggleSidebar();
+      }
+    }
+
+    function loadNote(id) {
+      const note = notes.find(n => n.id === id);
+      if (!note) return;
+
+      currentNoteId = id;
+      document.getElementById('noteTitle').value = note.title || '';
+      document.getElementById('editor').innerHTML = note.content || '';
+      changeBgColor(note.bgColor || '#0e1310', false);
+
+      isDirty = false;
+      updateSaveStatus(true);
+      updateCounters();
+      renderNotesList();
+
+      // Update last saved time
+      const updated = new Date(note.updatedAt);
+      document.getElementById('lastSaved').textContent = formatTime(updated);
+    }
+
+    function saveCurrentNote() {
+      if (!currentNoteId) return;
+
+      const note = notes.find(n => n.id === currentNoteId);
+      if (!note) return;
+
+      const title = document.getElementById('noteTitle').value.trim();
+      const content = document.getElementById('editor').innerHTML;
+
+      note.title = title;
+      note.content = content;
+      note.updatedAt = new Date().toISOString();
+
+      // Move to top
+      const idx = notes.indexOf(note);
+      if (idx > 0) {
+        notes.splice(idx, 1);
+        notes.unshift(note);
+      }
+
+      saveNotesToStorage();
+      renderNotesList();
+
+      isDirty = false;
+      keystrokeCount = 0;
+      updateSaveStatus(true);
+
+      const now = new Date();
+      document.getElementById('lastSaved').textContent = formatTime(now);
+
+      // Visual feedback
+      const dot = document.getElementById('saveStatusDot');
+      dot.classList.add('anim-save');
+      setTimeout(() => dot.classList.remove('anim-save'), 600);
+
+      showToast('Not kaydedildi', 'success');
+    }
+
+    function deleteNote(id) {
+      notes = notes.filter(n => n.id !== id);
+      saveNotesToStorage();
+
+      if (currentNoteId === id) {
+        if (notes.length > 0) {
+          loadNote(notes[0].id);
+        } else {
+          createNewNote();
+        }
+      }
+      renderNotesList();
+      showToast('Not silindi', 'info');
+    }
+
+    function duplicateNote() {
+      if (!currentNoteId) return;
+      const original = notes.find(n => n.id === currentNoteId);
+      if (!original) return;
+
+      const copy = {
+        id: Date.now().toString(36) + Math.random().toString(36).substr(2, 5),
+        title: (original.title || 'Başlıksız Not') + ' (Kopya)',
+        content: original.content,
+        bgColor: original.bgColor,
+        createdAt: new Date().toISOString(),
+        updatedAt: new Date().toISOString()
+      };
+      notes.unshift(copy);
+      saveNotesToStorage();
+      loadNote(copy.id);
+      renderNotesList();
+      showToast('Not kopyalandı', 'success');
+    }
+
+    function exportNote() {
+      if (!currentNoteId) return;
+      const note = notes.find(n => n.id === currentNoteId);
+      if (!note) return;
+
+      const title = note.title || 'Basliksiz-Not';
+      const safeTitle = title.replace(/[^a-zA-Z0-9\u00C0-\u017F\s-]/g, '').replace(/\s+/g, '-').substring(0, 50) || 'not';
+
+      const htmlContent = `<!DOCTYPE html>
+<html lang="tr">
+<head><meta charset="UTF-8"><title>${escapeHtml(note.title || 'FK Not')}</title>
+<style>body{font-family:Inter,sans-serif;max-width:720px;margin:40px auto;padding:0 20px;line-height:1.7;color:#333;}h1,h2,h3{font-weight:600;}img,video{max-width:100%;border-radius:8px;}blockquote{border-left:3px solid #1DB954;padding-left:1rem;margin:1rem 0;color:#666;font-style:italic;}pre{background:#f5f5f5;padding:1rem;border-radius:8px;overflow-x:auto;}code{background:#f5f5f5;padding:0.15rem 0.4rem;border-radius:4px;}</style>
+</head>
+<body>
+<h1>${escapeHtml(note.title || 'Başlıksız Not')}</h1>
+<hr>
+${note.content}
+</body></html>`;
+
+      const blob = new Blob([htmlContent], { type: 'text/html' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `${safeTitle}.html`;
+      a.click();
+      URL.revokeObjectURL(url);
+      showToast('Not dışa aktarıldı', 'success');
+    }
+
+    function clearAllNotes() {
+      notes = [];
+      localStorage.removeItem(STORAGE_KEY);
+      createNewNote();
+      showToast('Tüm notlar silindi', 'info');
+    }
+
+    // ===================== EDITOR EVENTS =====================
+    function onEditorInput() {
+      isDirty = true;
+      keystrokeCount++;
+      updateSaveStatus(false);
+      updateCounters();
+
+      // Auto-save every 10 keystrokes
+      if (keystrokeCount >= 10) {
+        keystrokeCount = 0;
+        debouncedAutoSave();
+      }
+
+      // Also auto-save after 2 seconds of inactivity
+      clearTimeout(saveTimeout);
+      saveTimeout = setTimeout(() => {
+        if (isDirty) {
+          autoSave();
+        }
+      }, 2000);
+    }
+
+    function onEditorKeydown(e) {
+      // Tab key handling
+      if (e.key === 'Tab') {
+        e.preventDefault();
+        document.execCommand('insertText', false, '  ');
+      }
+    }
+
+    function debouncedAutoSave() {
+      const indicator = document.getElementById('autoSaveIndicator');
+      indicator.style.opacity = '1';
+      setTimeout(() => {
+        autoSave();
+        indicator.style.opacity = '0';
+      }, 400);
+    }
+
+    function autoSave() {
+      if (!currentNoteId || !isDirty) return;
+      const note = notes.find(n => n.id === currentNoteId);
+      if (!note) return;
+
+      note.title = document.getElementById('noteTitle').value.trim();
+      note.content = document.getElementById('editor').innerHTML;
+      note.updatedAt = new Date().toISOString();
+
+      const idx = notes.indexOf(note);
+      if (idx > 0) {
+        notes.splice(idx, 1);
+        notes.unshift(note);
+      }
+
+      saveNotesToStorage();
+      renderNotesList();
+      isDirty = false;
+      keystrokeCount = 0;
+      updateSaveStatus(true);
+
+      const now = new Date();
+      document.getElementById('lastSaved').textContent = formatTime(now);
+    }
+
+    // Title input also triggers dirty state
+    document.getElementById('noteTitle').addEventListener('input', () => {
+      isDirty = true;
+      updateSaveStatus(false);
+    });
+
+    // ===================== TOOLBAR =====================
+    function execCmd(command, value = null) {
+      document.getElementById('editor').focus();
+      document.execCommand(command, false, value);
+      updateToolbarStates();
+    }
+
+    function updateToolbarStates() {
+      const buttons = document.querySelectorAll('.tool-btn[data-cmd]');
+      buttons.forEach(btn => {
+        const cmd = btn.dataset.cmd;
+        const val = btn.dataset.val;
+        let isActive = false;
+
+        try {
+          if (cmd === 'formatBlock' && val) {
+            isActive = document.queryCommandValue(cmd).toLowerCase() === val.toLowerCase();
+          } else {
+            isActive = document.queryCommandState(cmd);
+          }
+        } catch (e) {}
+
+        if (isActive) {
+          btn.classList.add('active');
+        } else {
+          btn.classList.remove('active');
+        }
+      });
+    }
+
+    function insertLink() {
+      const url = prompt('Bağlantı URL\'si girin:');
+      if (url && url.trim()) {
+        document.getElementById('editor').focus();
+        document.execCommand('createLink', false, url.trim());
+      }
+    }
+
+    // ===================== MEDIA UPLOAD =====================
+    function handleImageUpload(event) {
+      const files = event.target.files;
+      if (!files || files.length === 0) return;
+
+      const editor = document.getElementById('editor');
+      editor.focus();
+
+      Array.from(files).forEach(file => {
+        const reader = new FileReader();
+        reader.onload = (e) => {
+          const img = document.createElement('img');
+          img.src = e.target.result;
+          img.alt = file.name;
+          img.style.maxWidth = '100%';
+          img.style.borderRadius = '10px';
+          img.style.margin = '1rem 0';
+          img.style.display = 'block';
+
+          const selection = window.getSelection();
+          if (selection.rangeCount > 0) {
+            const range = selection.getRangeAt(0);
+            range.deleteContents();
+            range.insertNode(img);
+            range.collapse(false);
+            selection.removeAllRanges();
+            selection.addRange(range);
+          } else {
+            editor.appendChild(img);
+          }
+
+          // Add a paragraph after image for cursor
+          const p = document.createElement('p');
+          p.innerHTML = '<br>';
+          if (img.nextSibling) {
+            editor.insertBefore(p, img.nextSibling);
+          } else {
+            editor.appendChild(p);
+          }
+
+          onEditorInput();
+        };
+        reader.readAsDataURL(file);
+      });
+
+      event.target.value = '';
+      showToast(`${files.length} resim eklendi`, 'success');
+    }
+
+    function handleVideoUpload(event) {
+      const files = event.target.files;
+      if (!files || files.length === 0) return;
+
+      const editor = document.getElementById('editor');
+      editor.focus();
+
+      Array.from(files).forEach(file => {
+        const reader = new FileReader();
+        reader.onload = (e) => {
+          const video = document.createElement('video');
+          video.src = e.target.result;
+          video.controls = true;
+          video.style.maxWidth = '100%';
+          video.style.borderRadius = '10px';
+          video.style.margin = '1rem 0';
+          video.style.display = 'block';
+
+          const selection = window.getSelection();
+          if (selection.rangeCount > 0) {
+            const range = selection.getRangeAt(0);
+            range.deleteContents();
+            range.insertNode(video);
+            range.collapse(false);
+            selection.removeAllRanges();
+            selection.addRange(range);
+          } else {
+            editor.appendChild(video);
+          }
+
+          const p = document.createElement('p');
+          p.innerHTML = '<br>';
+          if (video.nextSibling) {
+            editor.insertBefore(p, video.nextSibling);
+          } else {
+            editor.appendChild(p);
+          }
+
+          onEditorInput();
+        };
+        reader.readAsDataURL(file);
+      });
+
+      event.target.value = '';
+      showToast(`${files.length} video eklendi`, 'success');
+    }
+
+    // ===================== BACKGROUND COLOR =====================
+    function changeBgColor(color, save = true) {
+      const editor = document.getElementById('editor');
+      editor.style.backgroundColor = color;
+      editor.style.padding = '20px 24px';
+      editor.style.borderRadius = '12px';
+      editor.style.transition = 'background-color 0.3s ease';
+
+      // Update swatch selection
+      document.querySelectorAll('.color-swatch').forEach(swatch => {
+        swatch.classList.toggle('selected', swatch.dataset.color === color);
+      });
+
+      if (save && currentNoteId) {
+        const note = notes.find(n => n.id === currentNoteId);
+        if (note) {
+          note.bgColor = color;
+          saveNotesToStorage();
+        }
+      }
+    }
+
+    // ===================== COUNTERS =====================
+    function updateCounters() {
+      const editor = document.getElementById('editor');
+      const text = editor.innerText || '';
+      const words = text.trim().split(/\s+/).filter(w => w.length > 0).length;
+      const chars = text.length;
+      const readingTime = Math.max(1, Math.ceil(words / 200));
+
+      document.getElementById('wordCount').textContent = `${words} kelime`;
+      document.getElementById('charCount').textContent = `${chars} karakter`;
+      document.getElementById('readingTime').textContent = `~${readingTime} dk okuma`;
+    }
+
+    // ===================== SIDEBAR =====================
+    function renderNotesList() {
+      const container = document.getElementById('notesList');
+      const searchTerm = document.getElementById('searchInput').value.toLowerCase().trim();
+
+      let filtered = notes;
+      if (searchTerm) {
+        filtered = notes.filter(n =>
+          (n.title || '').toLowerCase().includes(searchTerm) ||
+          stripHtml(n.content || '').toLowerCase().includes(searchTerm)
+        );
+      }
+
+      document.getElementById('totalNotesCount').textContent = `${notes.length} not`;
+
+      if (filtered.length === 0) {
+        container.innerHTML = `
+          <div class="text-center py-8">
+            <div class="empty-state-icon mx-auto mb-3">
+              <i class="fa-regular fa-folder-open text-text-tertiary text-xl"></i>
+            </div>
+            <p class="text-xs text-text-tertiary">${searchTerm ? 'Arama sonucu bulunamadı' : 'Henüz not yok'}</p>
+          </div>
+        `;
+        return;
+      }
+
+      container.innerHTML = filtered.map((note, index) => {
+        const isActive = note.id === currentNoteId;
+        const title = note.title || 'Başlıksız Not';
+        const preview = stripHtml(note.content || '').substring(0, 60);
+        const updated = new Date(note.updatedAt);
+        const timeStr = formatRelativeTime(updated);
+
+        return `
+          <div onclick="loadNote('${note.id}')"
+            class="note-item cursor-pointer rounded-xl px-3 py-2.5 ${isActive ? 'active' : ''} anim-slide-in"
+            style="animation-delay: ${index * 0.03}s">
+            <div class="flex items-start justify-between gap-2">
+              <div class="min-w-0 flex-1">
+                <p class="text-sm font-medium text-text-primary truncate">${escapeHtml(title)}</p>
+                <p class="text-[11px] text-text-tertiary truncate mt-0.5">${escapeHtml(preview) || 'Boş not'}</p>
+              </div>
+              <span class="text-[10px] text-text-tertiary flex-shrink-0 mt-0.5">${timeStr}</span>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function filterNotes() {
+      renderNotesList();
+    }
+
+    function toggleSidebar() {
+      const sidebar = document.getElementById('sidebar');
+      const overlay = document.getElementById('sidebarOverlay');
+      sidebar.classList.toggle('open');
+      overlay.classList.toggle('show');
+    }
+
+    // ===================== MODAL =====================
+    function showModal(title, message, confirmText, confirmCallback) {
+      document.getElementById('modalTitle').textContent = title;
+      document.getElementById('modalMessage').textContent = message;
+      document.getElementById('modalConfirmBtn').textContent = confirmText;
+      modalCallback = confirmCallback;
+      document.getElementById('confirmModal').classList.remove('hidden');
+      document.getElementById('confirmModal').classList.add('flex');
+    }
+
+    function closeModal() {
+      document.getElementById('confirmModal').classList.add('hidden');
+      document.getElementById('confirmModal').classList.remove('flex');
+      modalCallback = null;
+    }
+
+    document.getElementById('modalConfirmBtn').addEventListener('click', () => {
+      if (modalCallback) modalCallback();
+      closeModal();
+    });
+
+    function confirmClearAll() {
+      showModal(
+        'Tümünü Sil',
+        'Tüm notlar kalıcı olarak silinecek. Bu işlem geri alınamaz. Emin misiniz?',
+        'Tümünü Sil',
+        clearAllNotes
+      );
+    }
+
+    function confirmDeleteNote() {
+      if (!currentNoteId) return;
+      const note = notes.find(n => n.id === currentNoteId);
+      const title = note?.title || 'Bu not';
+      showModal(
+        'Notu Sil',
+        `"${escapeHtml(title)}" silinecek. Bu işlem geri alınamaz. Emin misiniz?`,
+        'Sil',
+        () => deleteNote(currentNoteId)
+      );
+    }
+
+    // ===================== TOAST =====================
+    function showToast(message, type = 'info') {
+      const container = document.getElementById('toastContainer');
+      const toast = document.createElement('div');
+
+      const icons = {
+        success: 'fa-circle-check',
+        error: 'fa-circle-xmark',
+        info: 'fa-circle-info'
+      };
+      const colors = {
+        success: 'text-accent',
+        error: 'text-red-400',
+        info: 'text-blue-400'
+      };
+
+      toast.className = `toast-in pointer-events-auto flex items-center gap-2.5 px-4 py-3 rounded-xl bg-bg-secondary border border-border shadow-xl min-w-[240px]`;
+      toast.innerHTML = `
+        <i class="fa-solid ${icons[type]} ${colors[type]} text-sm"></i>
+        <span class="text-sm text-text-primary">${message}</span>
+      `;
+
+      container.appendChild(toast);
+
+      setTimeout(() => {
+        toast.classList.remove('toast-in');
+        toast.classList.add('toast-out');
+        setTimeout(() => toast.remove(), 250);
+      }, 2500);
+    }
+
+    // ===================== SETTINGS =====================
+    function loadSettings() {
+      try {
+        const settings = JSON.parse(localStorage.getItem(SETTINGS_KEY) || '{}');
+        if (settings.bgColor) {
+          changeBgColor(settings.bgColor, false);
+        }
+      } catch (e) {}
+    }
+
+    function saveSettings() {
+      const editor = document.getElementById('editor');
+      const settings = {
+        bgColor: editor.style.backgroundColor || '#0e1310'
+      };
+      localStorage.setItem(SETTINGS_KEY, JSON.stringify(settings));
+    }
+
+    // ===================== UTILITIES =====================
+    function updateSaveStatus(saved) {
+      const dot = document.getElementById('saveStatusDot');
+      const text = document.getElementById('saveStatusText');
+      if (saved) {
+        dot.classList.remove('unsaved');
+        text.textContent = 'Kaydedildi';
+      } else {
+        dot.classList.add('unsaved');
+        text.textContent = 'Kaydedilmedi';
+      }
+    }
+
+    function stripHtml(html) {
+      const tmp = document.createElement('div');
+      tmp.innerHTML = html;
+      return tmp.textContent || tmp.innerText || '';
+    }
+
+    function escapeHtml(text) {
+      if (!text) return '';
+      const div = document.createElement('div');
+      div.textContent = text;
+      return div.innerHTML;
+    }
+
+    function formatTime(date) {
+      return date.toLocaleTimeString('tr-TR', { hour: '2-digit', minute: '2-digit' });
+    }
+
+    function formatRelativeTime(date) {
+      const now = new Date();
+      const diff = now - date;
+      const minutes = Math.floor(diff / 60000);
+      const hours = Math.floor(diff / 3600000);
+      const days = Math.floor(diff / 86400000);
+
+      if (minutes < 1) return 'Şimdi';
+      if (minutes < 60) return `${minutes} dk`;
+      if (hours < 24) return `${hours} sa`;
+      if (days < 7) return `${days} gün`;
+      return date.toLocaleDateString('tr-TR', { day: 'numeric', month: 'short' });
+    }
+
+    // Before unload warning
+    window.addEventListener('beforeunload', (e) => {
+      if (isDirty) {
+        e.preventDefault();
+        e.returnValue = '';
+      }
+    });
+  </script>
+</body>
+</html>

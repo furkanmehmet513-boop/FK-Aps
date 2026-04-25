@@ -1,0 +1,1189 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>FK Birleştir — PDF Birleştirme Aracı</title>
+  <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf-lib/1.17.1/pdf-lib.min.js"></script>
+
+  <style type="text/tailwindcss">
+    @theme {
+      --color-bg-primary: #0e1310;
+      --color-bg-secondary: #141b17;
+      --color-bg-tertiary: #1a221d;
+      --color-bg-card: #111a15;
+      --color-bg-hover: #1c2620;
+      --color-accent: #1DB954;
+      --color-accent-hover: #1ed760;
+      --color-accent-dim: #1db95420;
+      --color-accent-border: #1db95430;
+      --color-text-primary: #e8ede9;
+      --color-text-secondary: #8fa398;
+      --color-text-tertiary: #5a7363;
+      --color-border: #1e2b24;
+      --color-border-light: #25332b;
+      --color-danger: #e74c3c;
+      --color-danger-bg: #e74c3c15;
+      --color-warning: #f39c12;
+      --color-info: #3498db;
+    }
+  </style>
+
+  <style>
+    * {
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+      scrollbar-width: thin;
+      scrollbar-color: #25332b #0e1310;
+    }
+
+    *::-webkit-scrollbar { width: 6px; }
+    *::-webkit-scrollbar-track { background: #0e1310; }
+    *::-webkit-scrollbar-thumb { background: #25332b; border-radius: 3px; }
+    *::-webkit-scrollbar-thumb:hover { background: #1DB954; }
+
+    html { scroll-behavior: smooth; }
+
+    body {
+      background-color: #0e1310;
+      color: #e8ede9;
+      overflow-x: hidden;
+    }
+
+    /* ===== Ambient Background ===== */
+    .ambient-bg {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 0;
+      overflow: hidden;
+    }
+
+    .ambient-orb {
+      position: absolute;
+      border-radius: 50%;
+      filter: blur(120px);
+      opacity: 0.04;
+      animation: orbFloat 20s ease-in-out infinite;
+    }
+
+    .ambient-orb:nth-child(1) {
+      width: 500px; height: 500px;
+      background: #1DB954;
+      top: -10%; left: -5%;
+      animation-delay: 0s;
+    }
+    .ambient-orb:nth-child(2) {
+      width: 400px; height: 400px;
+      background: #1DB954;
+      bottom: -10%; right: -5%;
+      animation-delay: -7s;
+      opacity: 0.03;
+    }
+    .ambient-orb:nth-child(3) {
+      width: 300px; height: 300px;
+      background: #2d8f4e;
+      top: 40%; left: 50%;
+      animation-delay: -14s;
+      opacity: 0.025;
+    }
+
+    @keyframes orbFloat {
+      0%, 100% { transform: translate(0, 0) scale(1); }
+      25% { transform: translate(30px, -20px) scale(1.05); }
+      50% { transform: translate(-20px, 30px) scale(0.95); }
+      75% { transform: translate(20px, 20px) scale(1.02); }
+    }
+
+    /* ===== Grid Pattern Overlay ===== */
+    .grid-overlay {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 1;
+      background-image:
+        linear-gradient(rgba(29,185,84,0.02) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(29,185,84,0.02) 1px, transparent 1px);
+      background-size: 60px 60px;
+    }
+
+    /* ===== Noise Texture ===== */
+    .noise-overlay {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 2;
+      opacity: 0.015;
+      background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+    }
+
+    /* ===== Drop Zone ===== */
+    .drop-zone {
+      position: relative;
+      border: 2px dashed #25332b;
+      border-radius: 20px;
+      background: #111a15;
+      transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+      overflow: hidden;
+    }
+
+    .drop-zone::before {
+      content: '';
+      position: absolute;
+      inset: 0;
+      border-radius: 20px;
+      background: radial-gradient(ellipse at center, rgba(29,185,84,0.04) 0%, transparent 70%);
+      opacity: 0;
+      transition: opacity 0.4s ease;
+    }
+
+    .drop-zone:hover::before,
+    .drop-zone.drag-over::before {
+      opacity: 1;
+    }
+
+    .drop-zone:hover {
+      border-color: #1DB95450;
+      background: #131e18;
+      transform: translateY(-2px);
+      box-shadow: 0 8px 40px rgba(29,185,84,0.06), 0 0 0 1px rgba(29,185,84,0.1);
+    }
+
+    .drop-zone.drag-over {
+      border-color: #1DB954;
+      background: #1db95408;
+      transform: translateY(-2px) scale(1.005);
+      box-shadow: 0 12px 48px rgba(29,185,84,0.1), 0 0 0 1px rgba(29,185,84,0.2);
+    }
+
+    .drop-zone.drag-over .dz-icon-wrap {
+      transform: scale(1.15) translateY(-4px);
+    }
+
+    .dz-icon-wrap {
+      transition: transform 0.4s cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+
+    /* ===== File Items ===== */
+    .file-item {
+      position: relative;
+      background: #141b17;
+      border: 1px solid #1e2b24;
+      border-radius: 14px;
+      transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+      overflow: hidden;
+    }
+
+    .file-item::before {
+      content: '';
+      position: absolute;
+      left: 0; top: 0; bottom: 0;
+      width: 3px;
+      background: #1DB954;
+      border-radius: 14px 0 0 14px;
+      opacity: 0;
+      transition: opacity 0.25s ease;
+    }
+
+    .file-item:hover::before { opacity: 1; }
+
+    .file-item:hover {
+      border-color: #1DB95440;
+      background: #1a221d;
+      transform: translateX(4px);
+      box-shadow: 0 4px 24px rgba(0,0,0,0.3), 0 0 0 1px rgba(29,185,84,0.08);
+    }
+
+    .file-item.dragging {
+      opacity: 0.5;
+      transform: scale(0.98);
+      border-color: #1DB954;
+      box-shadow: 0 8px 32px rgba(29,185,84,0.15);
+    }
+
+    .file-item.drag-over {
+      border-color: #1DB954;
+      background: #1db95410;
+    }
+
+    .file-item .drag-handle {
+      cursor: grab;
+      transition: color 0.2s ease;
+    }
+    .file-item .drag-handle:hover { color: #1DB954; }
+    .file-item .drag-handle:active { cursor: grabbing; }
+
+    .file-item .remove-btn {
+      width: 32px; height: 32px;
+      display: flex; align-items: center; justify-content: center;
+      border-radius: 8px;
+      transition: all 0.2s ease;
+      color: #5a7363;
+    }
+    .file-item .remove-btn:hover {
+      background: #e74c3c20;
+      color: #e74c3c;
+      transform: scale(1.1);
+    }
+
+    .file-item .page-badge {
+      background: #1db95415;
+      color: #1DB954;
+      border: 1px solid #1db95425;
+    }
+
+    /* ===== Buttons ===== */
+    .btn-primary {
+      position: relative;
+      background: #1DB954;
+      color: #0e1310;
+      border-radius: 12px;
+      font-weight: 600;
+      transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+      overflow: hidden;
+    }
+
+    .btn-primary::after {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(135deg, rgba(255,255,255,0.15) 0%, transparent 50%);
+      opacity: 0;
+      transition: opacity 0.3s ease;
+    }
+
+    .btn-primary:hover::after { opacity: 1; }
+
+    .btn-primary:hover {
+      background: #1ed760;
+      transform: translateY(-2px);
+      box-shadow: 0 8px 32px rgba(29,185,84,0.3), 0 0 0 1px rgba(29,185,84,0.3);
+    }
+
+    .btn-primary:active {
+      transform: translateY(0);
+      box-shadow: 0 2px 8px rgba(29,185,84,0.2);
+    }
+
+    .btn-primary:disabled {
+      background: #1a221d;
+      color: #5a7363;
+      cursor: not-allowed;
+      transform: none;
+      box-shadow: none;
+    }
+    .btn-primary:disabled::after { display: none; }
+
+    .btn-secondary {
+      background: transparent;
+      border: 1px solid #25332b;
+      color: #8fa398;
+      border-radius: 12px;
+      font-weight: 500;
+      transition: all 0.3s ease;
+    }
+
+    .btn-secondary:hover {
+      border-color: #1DB95450;
+      color: #1DB954;
+      background: #1db95408;
+    }
+
+    /* ===== Progress Bar ===== */
+    .progress-track {
+      background: #1a221d;
+      border-radius: 999px;
+      overflow: hidden;
+    }
+
+    .progress-fill {
+      height: 100%;
+      background: #1DB954;
+      border-radius: 999px;
+      transition: width 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+      position: relative;
+    }
+
+    .progress-fill::after {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(90deg, transparent, rgba(255,255,255,0.15), transparent);
+      animation: progressShine 2s ease-in-out infinite;
+    }
+
+    @keyframes progressShine {
+      0% { transform: translateX(-100%); }
+      100% { transform: translateX(100%); }
+    }
+
+    /* ===== Toast Notifications ===== */
+    .toast-container {
+      position: fixed;
+      bottom: 24px;
+      right: 24px;
+      z-index: 1000;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      pointer-events: none;
+    }
+
+    .toast {
+      pointer-events: auto;
+      background: #141b17;
+      border: 1px solid #1e2b24;
+      border-radius: 14px;
+      padding: 14px 20px;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      min-width: 320px;
+      max-width: 420px;
+      box-shadow: 0 12px 48px rgba(0,0,0,0.4), 0 0 0 1px rgba(255,255,255,0.03);
+      animation: toastSlideIn 0.4s cubic-bezier(0.34, 1.56, 0.64, 1) forwards;
+      backdrop-filter: blur(20px);
+    }
+
+    .toast.removing {
+      animation: toastSlideOut 0.3s cubic-bezier(0.4, 0, 1, 1) forwards;
+    }
+
+    @keyframes toastSlideIn {
+      from { opacity: 0; transform: translateX(60px) scale(0.95); }
+      to { opacity: 1; transform: translateX(0) scale(1); }
+    }
+
+    @keyframes toastSlideOut {
+      from { opacity: 1; transform: translateX(0) scale(1); }
+      to { opacity: 0; transform: translateX(60px) scale(0.95); }
+    }
+
+    .toast.success { border-left: 3px solid #1DB954; }
+    .toast.error { border-left: 3px solid #e74c3c; }
+    .toast.warning { border-left: 3px solid #f39c12; }
+    .toast.info { border-left: 3px solid #3498db; }
+
+    /* ===== Animations ===== */
+    @keyframes fadeInUp {
+      from { opacity: 0; transform: translateY(20px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    @keyframes fadeIn {
+      from { opacity: 0; }
+      to { opacity: 1; }
+    }
+
+    @keyframes scaleIn {
+      from { opacity: 0; transform: scale(0.9); }
+      to { opacity: 1; transform: scale(1); }
+    }
+
+    @keyframes slideInRight {
+      from { opacity: 0; transform: translateX(-20px); }
+      to { opacity: 1; transform: translateX(0); }
+    }
+
+    @keyframes pulse-ring {
+      0% { transform: scale(1); opacity: 0.6; }
+      100% { transform: scale(1.6); opacity: 0; }
+    }
+
+    @keyframes float {
+      0%, 100% { transform: translateY(0); }
+      50% { transform: translateY(-6px); }
+    }
+
+    @keyframes spin-slow {
+      from { transform: rotate(0deg); }
+      to { transform: rotate(360deg); }
+    }
+
+    @keyframes shimmer {
+      0% { background-position: -200% 0; }
+      100% { background-position: 200% 0; }
+    }
+
+    .animate-fade-in-up {
+      animation: fadeInUp 0.6s cubic-bezier(0.4, 0, 0.2, 1) forwards;
+      opacity: 0;
+    }
+
+    .animate-fade-in {
+      animation: fadeIn 0.5s ease forwards;
+      opacity: 0;
+    }
+
+    .animate-scale-in {
+      animation: scaleIn 0.4s cubic-bezier(0.34, 1.56, 0.64, 1) forwards;
+      opacity: 0;
+    }
+
+    .animate-slide-in {
+      animation: slideInRight 0.4s cubic-bezier(0.4, 0, 0.2, 1) forwards;
+      opacity: 0;
+    }
+
+    .delay-100 { animation-delay: 0.1s; }
+    .delay-200 { animation-delay: 0.2s; }
+    .delay-300 { animation-delay: 0.3s; }
+    .delay-400 { animation-delay: 0.4s; }
+    .delay-500 { animation-delay: 0.5s; }
+
+    /* ===== PDF Icon Glow ===== */
+    .pdf-icon-glow {
+      position: relative;
+    }
+    .pdf-icon-glow::after {
+      content: '';
+      position: absolute;
+      inset: -8px;
+      border-radius: 50%;
+      background: radial-gradient(circle, rgba(29,185,84,0.15) 0%, transparent 70%);
+      animation: pulse-ring 3s ease-out infinite;
+    }
+
+    /* ===== Empty State ===== */
+    .empty-illustration {
+      animation: float 4s ease-in-out infinite;
+    }
+
+    /* ===== Result Card ===== */
+    .result-card {
+      background: #141b17;
+      border: 1px solid #1e2b24;
+      border-radius: 16px;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .result-card::before {
+      content: '';
+      position: absolute;
+      top: 0; left: 0; right: 0;
+      height: 1px;
+      background: linear-gradient(90deg, transparent, #1DB95440, transparent);
+    }
+
+    /* ===== Scrollbar for file list ===== */
+    .file-list-scroll {
+      max-height: 420px;
+      overflow-y: auto;
+      padding-right: 4px;
+    }
+
+    /* ===== Tooltip ===== */
+    [data-tooltip] {
+      position: relative;
+    }
+    [data-tooltip]::after {
+      content: attr(data-tooltip);
+      position: absolute;
+      bottom: calc(100% + 8px);
+      left: 50%;
+      transform: translateX(-50%) translateY(4px);
+      background: #1a221d;
+      color: #8fa398;
+      font-size: 11px;
+      font-weight: 500;
+      padding: 5px 10px;
+      border-radius: 6px;
+      white-space: nowrap;
+      opacity: 0;
+      pointer-events: none;
+      transition: all 0.2s ease;
+      border: 1px solid #25332b;
+      box-shadow: 0 4px 16px rgba(0,0,0,0.3);
+    }
+    [data-tooltip]:hover::after {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+
+    /* ===== File input hidden ===== */
+    input[type="file"] { display: none; }
+
+    /* ===== Responsive ===== */
+    @media (max-width: 640px) {
+      .toast { min-width: auto; max-width: calc(100vw - 32px); }
+      .toast-container { left: 16px; right: 16px; }
+    }
+  </style>
+</head>
+<body class="min-h-screen relative">
+
+  <!-- Ambient Background -->
+  <div class="ambient-bg">
+    <div class="ambient-orb"></div>
+    <div class="ambient-orb"></div>
+    <div class="ambient-orb"></div>
+  </div>
+
+  <!-- Grid Overlay -->
+  <div class="grid-overlay"></div>
+
+  <!-- Noise Texture -->
+  <div class="noise-overlay"></div>
+
+  <!-- Main Content -->
+  <div class="relative z-10 min-h-screen flex flex-col">
+
+    <!-- Header -->
+    <header class="w-full border-b border-border/50 backdrop-blur-xl bg-bg-primary/60 sticky top-0 z-50">
+      <div class="max-w-4xl mx-auto px-5 sm:px-8 py-4 flex items-center justify-between">
+        <div class="flex items-center gap-3.5">
+          <div class="relative w-10 h-10 flex items-center justify-center rounded-xl bg-accent/10 border border-accent/20">
+            <i class="fa-solid fa-layer-group text-accent text-lg"></i>
+            <div class="absolute -top-0.5 -right-0.5 w-2.5 h-2.5 bg-accent rounded-full animate-pulse"></div>
+          </div>
+          <div>
+            <h1 class="text-lg font-bold text-text-primary tracking-tight">FK Birleştir</h1>
+            <p class="text-[11px] text-text-tertiary font-medium tracking-wide uppercase">PDF Birleştirme Aracı</p>
+          </div>
+        </div>
+        <div class="hidden sm:flex items-center gap-2 text-xs text-text-tertiary">
+          <span class="w-1.5 h-1.5 rounded-full bg-accent animate-pulse"></span>
+          <span>Hazır</span>
+        </div>
+      </div>
+    </header>
+
+    <!-- Main -->
+    <main class="flex-1 w-full max-w-4xl mx-auto px-5 sm:px-8 py-8 sm:py-12">
+
+      <!-- Hero Section -->
+      <div class="text-center mb-10 animate-fade-in-up">
+        <div class="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-accent/8 border border-accent/15 mb-5">
+          <i class="fa-solid fa-bolt text-accent text-[10px]"></i>
+          <span class="text-[11px] font-semibold text-accent tracking-wide uppercase">Hızlı & Gizli</span>
+        </div>
+        <h2 class="text-3xl sm:text-4xl font-extrabold text-text-primary tracking-tight mb-3">
+          PDF'leri <span class="text-accent">Birleştirin</span>
+        </h2>
+        <p class="text-text-secondary text-sm sm:text-base max-w-lg mx-auto leading-relaxed">
+          Birden fazla PDF dosyanızı sürükleyip bırakın, sıralamasını ayarlayın ve tek bir dosyada birleştirin.
+          <span class="text-text-tertiary">Tüm işlemler tarayıcınızda yapılır, dosyalar sunucuya yüklenmez.</span>
+        </p>
+      </div>
+
+      <!-- Drop Zone -->
+      <div id="dropZone" class="drop-zone p-8 sm:p-12 text-center cursor-pointer mb-8 animate-fade-in-up delay-100">
+        <input type="file" id="fileInput" accept=".pdf" multiple>
+
+        <div class="dz-icon-wrap relative inline-flex mb-6">
+          <div class="w-20 h-20 rounded-2xl bg-accent/8 border border-accent/15 flex items-center justify-center">
+            <i class="fa-solid fa-cloud-arrow-up text-accent text-3xl"></i>
+          </div>
+          <div class="absolute -bottom-1 -right-1 w-7 h-7 rounded-lg bg-bg-primary border border-accent/30 flex items-center justify-center">
+            <i class="fa-solid fa-plus text-accent text-xs"></i>
+          </div>
+        </div>
+
+        <h3 class="text-lg font-semibold text-text-primary mb-2">PDF Dosyalarını Sürükleyin</h3>
+        <p class="text-text-secondary text-sm mb-5">veya <span class="text-accent font-medium underline underline-offset-2 decoration-accent/30 hover:decoration-accent transition-all">dosya seçmek için tıklayın</span></p>
+
+        <div class="flex items-center justify-center gap-4 text-[11px] text-text-tertiary">
+          <span class="flex items-center gap-1.5">
+            <i class="fa-solid fa-file-pdf text-accent/60"></i>
+            Sadece PDF
+          </span>
+          <span class="w-px h-3 bg-border"></span>
+          <span class="flex items-center gap-1.5">
+            <i class="fa-solid fa-infinity text-accent/60"></i>
+            Sınırsız dosya
+          </span>
+          <span class="w-px h-3 bg-border"></span>
+          <span class="flex items-center gap-1.5">
+            <i class="fa-solid fa-lock text-accent/60"></i>
+            %100 Gizli
+          </span>
+        </div>
+      </div>
+
+      <!-- File List Section -->
+      <div id="fileListSection" class="hidden animate-fade-in-up delay-200">
+        <!-- Section Header -->
+        <div class="flex items-center justify-between mb-5">
+          <div class="flex items-center gap-3">
+            <div class="w-8 h-8 rounded-lg bg-accent/10 border border-accent/20 flex items-center justify-center">
+              <i class="fa-solid fa-list-ul text-accent text-sm"></i>
+            </div>
+            <div>
+              <h3 class="text-sm font-semibold text-text-primary">Seçilen Dosyalar</h3>
+              <p class="text-[11px] text-text-tertiary">Sıralamayı değiştirmek için sürükleyin</p>
+            </div>
+          </div>
+          <button id="clearAllBtn" class="btn-secondary px-3.5 py-2 text-xs flex items-center gap-2">
+            <i class="fa-solid fa-trash-can"></i>
+            <span class="hidden sm:inline">Tümünü Temizle</span>
+          </button>
+        </div>
+
+        <!-- Stats Bar -->
+        <div id="statsBar" class="flex items-center gap-4 mb-4 px-1">
+          <div class="flex items-center gap-2 text-xs">
+            <span class="w-2 h-2 rounded-full bg-accent"></span>
+            <span class="text-text-secondary"><span id="fileCount" class="text-text-primary font-semibold">0</span> dosya</span>
+          </div>
+          <div class="flex items-center gap-2 text-xs">
+            <span class="w-2 h-2 rounded-full bg-accent/60"></span>
+            <span class="text-text-secondary"><span id="totalPages" class="text-text-primary font-semibold">0</span> sayfa</span>
+          </div>
+          <div class="flex items-center gap-2 text-xs">
+            <span class="w-2 h-2 rounded-full bg-accent/30"></span>
+            <span class="text-text-secondary"><span id="totalSize" class="text-text-primary font-semibold">0</span> MB</span>
+          </div>
+        </div>
+
+        <!-- File List -->
+        <div id="fileList" class="file-list-scroll space-y-2.5 mb-6">
+          <!-- File items injected here -->
+        </div>
+
+        <!-- Merge Button -->
+        <button id="mergeBtn" class="btn-primary w-full py-4 text-sm flex items-center justify-center gap-3">
+          <i class="fa-solid fa-object-group text-base"></i>
+          <span>PDF'leri Birleştir</span>
+        </button>
+      </div>
+
+      <!-- Empty State -->
+      <div id="emptyState" class="text-center py-14 animate-fade-in-up delay-200">
+        <div class="empty-illustration inline-flex mb-5">
+          <div class="relative">
+            <div class="w-16 h-20 rounded-lg bg-bg-secondary border border-border flex flex-col items-center justify-center">
+              <i class="fa-solid fa-file-pdf text-text-tertiary text-2xl mb-1"></i>
+              <div class="w-8 h-1 rounded bg-border"></div>
+            </div>
+            <div class="absolute -top-2 -right-2 w-10 h-12 rounded-lg bg-bg-tertiary border border-border flex flex-col items-center justify-center rotate-6">
+              <i class="fa-solid fa-file-pdf text-text-tertiary/60 text-lg mb-0.5"></i>
+              <div class="w-5 h-0.5 rounded bg-border"></div>
+            </div>
+            <div class="absolute -bottom-1 -left-2 w-8 h-10 rounded-lg bg-bg-secondary border border-border flex flex-col items-center justify-center -rotate-3">
+              <i class="fa-solid fa-file-pdf text-text-tertiary/40 text-sm mb-0.5"></i>
+              <div class="w-4 h-0.5 rounded bg-border"></div>
+            </div>
+          </div>
+        </div>
+        <h3 class="text-base font-semibold text-text-primary mb-1">Henüz Dosya Seçilmedi</h3>
+        <p class="text-sm text-text-tertiary">Yukarıdaki alana PDF dosyalarınızı sürükleyin veya tıklayarak seçin.</p>
+      </div>
+
+      <!-- Progress Section -->
+      <div id="progressSection" class="hidden mt-8 animate-scale-in">
+        <div class="result-card p-6 sm:p-8">
+          <div class="flex items-center gap-4 mb-5">
+            <div class="relative w-12 h-12 flex items-center justify-center">
+              <svg class="w-12 h-12 -rotate-90" viewBox="0 0 48 48">
+                <circle cx="24" cy="24" r="20" fill="none" stroke="#1a221d" stroke-width="3"/>
+                <circle id="progressCircle" cx="24" cy="24" r="20" fill="none" stroke="#1DB954" stroke-width="3"
+                  stroke-dasharray="125.6" stroke-dashoffset="125.6" stroke-linecap="round"
+                  style="transition: stroke-dashoffset 0.5s cubic-bezier(0.4, 0, 0.2, 1);"/>
+              </svg>
+              <span id="progressPercent" class="absolute text-xs font-bold text-accent">0%</span>
+            </div>
+            <div class="flex-1">
+              <h4 id="progressTitle" class="text-sm font-semibold text-text-primary mb-1">Birleştiriliyor...</h4>
+              <p id="progressText" class="text-xs text-text-tertiary">Dosyalar yükleniyor, lutfen bekleyin.</p>
+            </div>
+          </div>
+          <div class="progress-track h-2">
+            <div id="progressBar" class="progress-fill" style="width: 0%"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Result Section -->
+      <div id="resultSection" class="hidden mt-8 animate-scale-in">
+        <div class="result-card p-6 sm:p-8">
+          <!-- Success Header -->
+          <div class="flex items-start gap-4 mb-6">
+            <div class="w-12 h-12 rounded-xl bg-accent/10 border border-accent/20 flex items-center justify-center flex-shrink-0">
+              <i class="fa-solid fa-circle-check text-accent text-xl"></i>
+            </div>
+            <div>
+              <h3 class="text-base font-bold text-text-primary mb-1">Birleştirme Tamamlandi!</h3>
+              <p class="text-xs text-text-secondary">Tum PDF dosyalari basariyla birlestirildi.</p>
+            </div>
+          </div>
+
+          <!-- File Info Card -->
+          <div class="bg-bg-secondary/60 border border-border rounded-xl p-4 mb-6">
+            <div class="flex items-center gap-3 mb-3 pb-3 border-b border-border">
+              <div class="w-10 h-10 rounded-lg bg-accent/8 border border-accent/15 flex items-center justify-center">
+                <i class="fa-solid fa-file-pdf text-accent text-lg"></i>
+              </div>
+              <div class="flex-1 min-w-0">
+                <p class="text-sm font-semibold text-text-primary truncate">birlestirilmis.pdf</p>
+                <p class="text-[11px] text-text-tertiary">Birlestirilmis PDF Dosyasi</p>
+              </div>
+            </div>
+            <div class="grid grid-cols-3 gap-3">
+              <div class="text-center">
+                <p id="resultPages" class="text-lg font-bold text-accent">0</p>
+                <p class="text-[10px] text-text-tertiary uppercase tracking-wide">Sayfa</p>
+              </div>
+              <div class="text-center border-x border-border">
+                <p id="resultFiles" class="text-lg font-bold text-accent">0</p>
+                <p class="text-[10px] text-text-tertiary uppercase tracking-wide">Dosya</p>
+              </div>
+              <div class="text-center">
+                <p id="resultSize" class="text-lg font-bold text-accent">0 MB</p>
+                <p class="text-[10px] text-text-tertiary uppercase tracking-wide">Boyut</p>
+              </div>
+            </div>
+          </div>
+
+          <!-- Actions -->
+          <div class="flex flex-col sm:flex-row gap-3">
+            <a id="downloadLink" class="btn-primary flex-1 py-3.5 text-sm flex items-center justify-center gap-2.5 cursor-pointer">
+              <i class="fa-solid fa-download"></i>
+              <span>Indir</span>
+            </a>
+            <button id="newMergeBtn" class="btn-secondary flex-1 py-3.5 text-sm flex items-center justify-center gap-2.5">
+              <i class="fa-solid fa-rotate-right"></i>
+              <span>Yeni Birlestirme</span>
+            </button>
+          </div>
+        </div>
+      </div>
+
+    </main>
+
+    <!-- Footer -->
+    <footer class="w-full border-t border-border/50 mt-auto">
+      <div class="max-w-4xl mx-auto px-5 sm:px-8 py-5 flex flex-col sm:flex-row items-center justify-between gap-3">
+        <div class="flex items-center gap-2 text-[11px] text-text-tertiary">
+          <i class="fa-solid fa-shield-halved text-accent/40"></i>
+          <span>Dosyalariniz tarayicinizda islenir, hicbir sunucuya yuklenmez.</span>
+        </div>
+        <div class="flex items-center gap-1.5 text-[11px] text-text-tertiary">
+          <span>Olusturuldu</span>
+          <i class="fa-solid fa-heart text-accent/40 text-[10px]"></i>
+          <span>ile</span>
+        </div>
+      </div>
+    </footer>
+  </div>
+
+  <!-- Toast Container -->
+  <div id="toastContainer" class="toast-container"></div>
+
+  <script>
+    // ===================== STATE =====================
+    let selectedFiles = [];
+    let isMerging = false;
+    let dragSrcIndex = null;
+
+    // ===================== DOM ELEMENTS =====================
+    const dropZone = document.getElementById('dropZone');
+    const fileInput = document.getElementById('fileInput');
+    const fileListSection = document.getElementById('fileListSection');
+    const fileList = document.getElementById('fileList');
+    const emptyState = document.getElementById('emptyState');
+    const mergeBtn = document.getElementById('mergeBtn');
+    const clearAllBtn = document.getElementById('clearAllBtn');
+    const progressSection = document.getElementById('progressSection');
+    const progressBar = document.getElementById('progressBar');
+    const progressCircle = document.getElementById('progressCircle');
+    const progressPercent = document.getElementById('progressPercent');
+    const progressTitle = document.getElementById('progressTitle');
+    const progressText = document.getElementById('progressText');
+    const resultSection = document.getElementById('resultSection');
+    const downloadLink = document.getElementById('downloadLink');
+    const newMergeBtn = document.getElementById('newMergeBtn');
+    const fileCountEl = document.getElementById('fileCount');
+    const totalPagesEl = document.getElementById('totalPages');
+    const totalSizeEl = document.getElementById('totalSize');
+    const statsBar = document.getElementById('statsBar');
+    const toastContainer = document.getElementById('toastContainer');
+
+    const CIRCUMFERENCE = 2 * Math.PI * 20;
+
+    // ===================== TOAST =====================
+    function showToast(message, type = 'info', duration = 4000) {
+      const icons = {
+        success: 'fa-circle-check',
+        error: 'fa-circle-xmark',
+        warning: 'fa-triangle-exclamation',
+        info: 'fa-circle-info'
+      };
+      const colors = {
+        success: 'text-accent',
+        error: 'text-danger',
+        warning: 'text-warning',
+        info: 'text-info'
+      };
+
+      const toast = document.createElement('div');
+      toast.className = `toast ${type}`;
+      toast.innerHTML = `
+        <i class="fa-solid ${icons[type]} ${colors[type]} text-base flex-shrink-0"></i>
+        <span class="text-sm text-text-primary leading-relaxed">${message}</span>
+      `;
+      toastContainer.appendChild(toast);
+
+      setTimeout(() => {
+        toast.classList.add('removing');
+        setTimeout(() => toast.remove(), 300);
+      }, duration);
+    }
+
+    // ===================== FILE HANDLING =====================
+    function formatSize(bytes) {
+      if (bytes === 0) return '0 B';
+      const k = 1024;
+      const sizes = ['B', 'KB', 'MB', 'GB'];
+      const i = Math.floor(Math.log(bytes) / Math.log(k));
+      return parseFloat((bytes / Math.pow(k, i)).toFixed(1)) + ' ' + sizes[i];
+    }
+
+    function formatSizeMB(bytes) {
+      return (bytes / (1024 * 1024)).toFixed(1);
+    }
+
+    async function getPageCount(file) {
+      try {
+        const arrayBuffer = await file.arrayBuffer();
+        const pdfDoc = await PDFLib.PDFDocument.load(arrayBuffer);
+        return pdfDoc.getPageCount();
+      } catch {
+        return 0;
+      }
+    }
+
+    async function addFiles(files) {
+      const pdfFiles = Array.from(files).filter(f => f.type === 'application/pdf' || f.name.toLowerCase().endsWith('.pdf'));
+      const nonPdfFiles = Array.from(files).filter(f => !pdfFiles.includes(f));
+
+      if (nonPdfFiles.length > 0) {
+        showToast(`${nonPdfFiles.length} dosya PDF degil ve atlandi.`, 'warning');
+      }
+
+      if (pdfFiles.length === 0) return;
+
+      const newFiles = [];
+      for (const file of pdfFiles) {
+        const isDuplicate = selectedFiles.some(f => f.name === file.name && f.size === file.size);
+        if (isDuplicate) {
+          showToast(`"${file.name}" zaten listede.`, 'warning');
+          continue;
+        }
+        const pageCount = await getPageCount(file);
+        newFiles.push({ file, pageCount, id: Date.now() + Math.random() });
+      }
+
+      if (newFiles.length > 0) {
+        selectedFiles.push(...newFiles);
+        renderFileList();
+        showToast(`${newFiles.length} dosya eklendi.`, 'success');
+      }
+    }
+
+    function removeFile(index) {
+      const fileName = selectedFiles[index].file.name;
+      selectedFiles.splice(index, 1);
+      renderFileList();
+      showToast(`"${fileName}" kaldirildi.`, 'info');
+    }
+
+    function clearAllFiles() {
+      if (selectedFiles.length === 0) return;
+      selectedFiles = [];
+      renderFileList();
+      showToast('Tum dosyalar temizlendi.', 'info');
+    }
+
+    // ===================== DRAG & DROP (REORDER) =====================
+    function setupDragEvents(item, index) {
+      item.setAttribute('draggable', 'true');
+
+      item.addEventListener('dragstart', (e) => {
+        dragSrcIndex = index;
+        item.classList.add('dragging');
+        e.dataTransfer.effectAllowed = 'move';
+        e.dataTransfer.setData('text/plain', index);
+      });
+
+      item.addEventListener('dragend', () => {
+        item.classList.remove('dragging');
+        document.querySelectorAll('.file-item').forEach(el => el.classList.remove('drag-over'));
+        dragSrcIndex = null;
+      });
+
+      item.addEventListener('dragover', (e) => {
+        e.preventDefault();
+        e.dataTransfer.dropEffect = 'move';
+        if (index !== dragSrcIndex) {
+          item.classList.add('drag-over');
+        }
+      });
+
+      item.addEventListener('dragleave', () => {
+        item.classList.remove('drag-over');
+      });
+
+      item.addEventListener('drop', (e) => {
+        e.preventDefault();
+        item.classList.remove('drag-over');
+        const srcIndex = parseInt(e.dataTransfer.getData('text/plain'));
+        if (srcIndex === index || isNaN(srcIndex)) return;
+
+        const [moved] = selectedFiles.splice(srcIndex, 1);
+        selectedFiles.splice(index, 0, moved);
+        renderFileList();
+      });
+    }
+
+    // ===================== RENDER =====================
+    function renderFileList() {
+      if (selectedFiles.length === 0) {
+        fileListSection.classList.add('hidden');
+        emptyState.classList.remove('hidden');
+        statsBar.classList.add('hidden');
+        return;
+      }
+
+      fileListSection.classList.remove('hidden');
+      emptyState.classList.add('hidden');
+      statsBar.classList.remove('hidden');
+
+      // Update stats
+      const totalPages = selectedFiles.reduce((sum, f) => sum + f.pageCount, 0);
+      const totalSize = selectedFiles.reduce((sum, f) => sum + f.file.size, 0);
+      fileCountEl.textContent = selectedFiles.length;
+      totalPagesEl.textContent = totalPages;
+      totalSizeEl.textContent = formatSizeMB(totalSize);
+
+      fileList.innerHTML = '';
+
+      selectedFiles.forEach((item, index) => {
+        const fileItem = document.createElement('div');
+        fileItem.className = 'file-item animate-slide-in';
+        fileItem.style.animationDelay = `${index * 0.04}s`;
+        fileItem.dataset.index = index;
+
+        const pageText = item.pageCount === 1 ? 'sayfa' : 'sayfa';
+        const isFirst = index === 0;
+        const isLast = index === selectedFiles.length - 1;
+
+        fileItem.innerHTML = `
+          <div class="flex items-center gap-3 px-4 py-3.5">
+            <!-- Drag Handle -->
+            <div class="drag-handle flex flex-col items-center gap-0.5 text-text-tertiary select-none" data-tooltip="Surukle">
+              <i class="fa-solid fa-grip-vertical text-sm"></i>
+            </div>
+
+            <!-- Order Number -->
+            <div class="w-7 h-7 rounded-lg bg-bg-secondary border border-border flex items-center justify-center flex-shrink-0">
+              <span class="text-[11px] font-bold text-text-tertiary">${index + 1}</span>
+            </div>
+
+            <!-- PDF Icon -->
+            <div class="w-10 h-10 rounded-lg bg-accent/8 border border-accent/15 flex items-center justify-center flex-shrink-0">
+              <i class="fa-solid fa-file-pdf text-accent text-base"></i>
+            </div>
+
+            <!-- File Info -->
+            <div class="flex-1 min-w-0">
+              <p class="text-sm font-medium text-text-primary truncate" title="${item.file.name}">${item.file.name}</p>
+              <div class="flex items-center gap-2 mt-0.5">
+                <span class="text-[11px] text-text-tertiary">${formatSize(item.file.size)}</span>
+                <span class="w-0.5 h-0.5 rounded-full bg-text-tertiary"></span>
+                <span class="page-badge text-[10px] font-semibold px-2 py-0.5 rounded-full">${item.pageCount} ${pageText}</span>
+              </div>
+            </div>
+
+            <!-- Actions -->
+            <div class="flex items-center gap-1 flex-shrink-0">
+              ${!isFirst ? `
+                <button class="move-up-btn w-7 h-7 rounded-lg flex items-center justify-center text-text-tertiary hover:text-text-primary hover:bg-bg-hover transition-all" data-tooltip="Yukari">
+                  <i class="fa-solid fa-chevron-up text-[10px]"></i>
+                </button>
+              ` : '<div class="w-7 h-7"></div>'}
+              ${!isLast ? `
+                <button class="move-down-btn w-7 h-7 rounded-lg flex items-center justify-center text-text-tertiary hover:text-text-primary hover:bg-bg-hover transition-all" data-tooltip="Asagi">
+                  <i class="fa-solid fa-chevron-down text-[10px]"></i>
+                </button>
+              ` : '<div class="w-7 h-7"></div>'}
+              <button class="remove-btn" data-tooltip="Kaldir">
+                <i class="fa-solid fa-xmark text-sm"></i>
+              </button>
+            </div>
+          </div>
+        `;
+
+        // Event listeners
+        setupDragEvents(fileItem, index);
+
+        fileItem.querySelector('.remove-btn')?.addEventListener('click', () => removeFile(index));
+        fileItem.querySelector('.move-up-btn')?.addEventListener('click', () => {
+          if (index > 0) {
+            [selectedFiles[index], selectedFiles[index - 1]] = [selectedFiles[index - 1], selectedFiles[index]];
+            renderFileList();
+          }
+        });
+        fileItem.querySelector('.move-down-btn')?.addEventListener('click', () => {
+          if (index < selectedFiles.length - 1) {
+            [selectedFiles[index], selectedFiles[index + 1]] = [selectedFiles[index + 1], selectedFiles[index]];
+            renderFileList();
+          }
+        });
+
+        fileList.appendChild(fileItem);
+      });
+    }
+
+    // ===================== PROGRESS =====================
+    function setProgress(percent, title, text) {
+      progressBar.style.width = percent + '%';
+      progressPercent.textContent = Math.round(percent) + '%';
+      const offset = CIRCUMFERENCE - (percent / 100) * CIRCUMFERENCE;
+      progressCircle.style.strokeDashoffset = offset;
+      if (title) progressTitle.textContent = title;
+      if (text) progressText.textContent = text;
+    }
+
+    // ===================== MERGE =====================
+    async function mergePDFs() {
+      if (selectedFiles.length < 2) {
+        showToast('Birlestirmek icin en az 2 PDF dosyasi gereklidir.', 'warning');
+        return;
+      }
+      if (isMerging) return;
+
+      isMerging = true;
+      mergeBtn.disabled = true;
+      mergeBtn.innerHTML = `<i class="fa-solid fa-circle-notch fa-spin text-base"></i><span>Birlestiriliyor...</span>`;
+
+      progressSection.classList.remove('hidden');
+      resultSection.classList.add('hidden');
+      setProgress(0, 'Birlestiriliyor...', 'Dosyalar hazirlaniyor.');
+
+      try {
+        const mergedPdf = await PDFLib.PDFDocument.create();
+        let totalPagesMerged = 0;
+        let totalSize = 0;
+
+        for (let i = 0; i < selectedFiles.length; i++) {
+          const item = selectedFiles[i];
+          const percent = ((i) / selectedFiles.length) * 70;
+          setProgress(percent, 'Birlestiriliyor...', `"${item.file.name}" isleniyor... (${i + 1}/${selectedFiles.length})`);
+
+          const arrayBuffer = await item.file.arrayBuffer();
+          const pdf = await PDFLib.PDFDocument.load(arrayBuffer);
+          const pages = await mergedPdf.copyPages(pdf, pdf.getPageIndices());
+          pages.forEach(page => mergedPdf.addPage(page));
+          totalPagesMerged += pdf.getPageCount();
+          totalSize += item.file.size;
+        }
+
+        setProgress(75, 'Kaydediliyor...', 'Birlestirilmis PDF olusturuluyor.');
+        await new Promise(r => setTimeout(r, 300));
+
+        const mergedBytes = await mergedPdf.save();
+        const blob = new Blob([mergedBytes], { type: 'application/pdf' });
+        const url = URL.createObjectURL(blob);
+
+        setProgress(90, 'Sonlandiriliyor...', 'Son kontroller yapiliyor.');
+        await new Promise(r => setTimeout(r, 200));
+
+        setProgress(100, 'Tamamlandi!', 'Birlestirme basarili.');
+        await new Promise(r => setTimeout(r, 500));
+
+        // Setup download
+        downloadLink.href = url;
+        downloadLink.download = 'birlestirilmis.pdf';
+
+        // Update result
+        document.getElementById('resultPages').textContent = totalPagesMerged;
+        document.getElementById('resultFiles').textContent = selectedFiles.length;
+        document.getElementById('resultSize').textContent = formatSizeMB(blob.size) + ' MB';
+
+        progressSection.classList.add('hidden');
+        resultSection.classList.remove('hidden');
+        showToast('PDF basariyla birlestirildi!', 'success', 6000);
+
+        // Scroll to result
+        resultSection.scrollIntoView({ behavior: 'smooth', block: 'center' });
+
+      } catch (err) {
+        console.error(err);
+        showToast('Birlestirme sirasinda bir hata olustu: ' + err.message, 'error', 6000);
+        progressSection.classList.add('hidden');
+      } finally {
+        isMerging = false;
+        mergeBtn.disabled = false;
+        mergeBtn.innerHTML = `<i class="fa-solid fa-object-group text-base"></i><span>PDF'leri Birlestir</span>`;
+      }
+    }
+
+    function resetMerge() {
+      selectedFiles = [];
+      renderFileList();
+      progressSection.classList.add('hidden');
+      resultSection.classList.add('hidden');
+      setProgress(0, '', '');
+      showToast('Yeni birlestirme icin hazir.', 'info');
+    }
+
+    // ===================== EVENT LISTENERS =====================
+    dropZone.addEventListener('click', () => fileInput.click());
+
+    fileInput.addEventListener('change', (e) => {
+      if (e.target.files.length > 0) {
+        addFiles(e.target.files);
+        fileInput.value = '';
+      }
+    });
+
+    // Drag & Drop on drop zone
+    ['dragenter', 'dragover', 'dragleave', 'drop'].forEach(eventName => {
+      dropZone.addEventListener(eventName, (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+      });
+    });
+
+    dropZone.addEventListener('dragenter', () => dropZone.classList.add('drag-over'));
+    dropZone.addEventListener('dragover', () => dropZone.classList.add('drag-over'));
+    dropZone.addEventListener('dragleave', (e) => {
+      if (!dropZone.contains(e.relatedTarget)) dropZone.classList.remove('drag-over');
+    });
+    dropZone.addEventListener('drop', (e) => {
+      dropZone.classList.remove('drag-over');
+      addFiles(e.dataTransfer.files);
+    });
+
+    // Global drag prevention
+    ['dragenter', 'dragover', 'dragleave', 'drop'].forEach(eventName => {
+      document.body.addEventListener(eventName, (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+      });
+    });
+
+    mergeBtn.addEventListener('click', mergePDFs);
+    clearAllBtn.addEventListener('click', clearAllFiles);
+    newMergeBtn.addEventListener('click', resetMerge);
+
+    // Keyboard shortcuts
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Delete' || e.key === 'Backspace') {
+        // Only clear if no input is focused
+        if (document.activeElement.tagName !== 'INPUT' && selectedFiles.length > 0) {
+          clearAllFiles();
+        }
+      }
+    });
+
+    // Init
+    renderFileList();
+  </script>
+</body>
+</html>
